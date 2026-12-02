@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://tinuolaknowledgezone.netlify.app/</loc></url>
-  <url><loc>https://tinuolaknowledgezone.netlify.app/privacy.html</loc></url>
-  <url><loc>https://tinuolaknowledgezone.netlify.app/terms.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/privacy.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/terms.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/coding-software-development.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/web-design-development.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/artificial-intelligence.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/cybersecurity.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/mobile-app-development.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/digital-marketing.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/data-science.html</loc></url>
+  <url><loc>https://tinuolaknowledge.vercel.app/courses/digital-entrepreneurship.html</loc></url>
 </urlset>
