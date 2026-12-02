@@ -104,3 +104,34 @@ There are 96 full course modules and 288 practice knowledge-check questions. The
 The homepage still displays eight main learning areas, but **Data Analysis & Data Science** now includes two 12-week self-learning levels (24 weeks of content). **Level 1 — Data Analysis Fundamentals** is designed for JSS3–SS3 beginners using Excel/Google Sheets, cleaning, descriptive statistics, percentages, charts and dashboards. It includes 12 complete detailed lessons and 36 self-check questions. **Level 2 — Introduction to Data Science** builds toward Python, Pandas and data-science thinking, and currently includes foundational review material before more advanced topics. Learners should normally begin with Level 1. The Learning Studio now lists nine course choices to represent these two levels separately.
 
 Data Level 1 content: `assets/js/data-analysis-level1.js`. Pathway setup: `assets/js/data-levels-setup.js`. Public syllabus: `courses/data-analysis-fundamentals.html`. Existing progress stored for the original `data-science` course remains under the same identifier. No formal grade or accredited certificate is issued by the self-learning site.
+
+## Personal TKZ learner accounts — backend setup required
+
+A new **My TKZ Account** page at `/my-portal.html` provides a real Supabase Auth login flow, secure password reset, learner-specific course enrolment and authenticated progress records. **The login is intentionally disabled until a TKZ Supabase project is connected.** The static site does not create fake accounts or store passwords.
+
+### Activate the backend safely
+
+1. Connect the Supabase plugin/project to the TKZ organisation. This is a real external service and requires the owner's explicit connection.
+2. Create a Supabase project and run `supabase/migrations/001_tkz_student_accounts.sql` in its SQL editor. Review the migration with the school's technical/privacy administrator first.
+3. In Supabase Authentication settings, **disable unrestricted public signups**, turn on email verification where appropriate, configure email delivery and add `https://tinuolaknowledge.vercel.app/my-portal.html` to Auth redirect URLs.
+4. Set up a documented safeguarding and guardian-permission procedure for minor learners. **Invite accounts only after appropriate permission.** Administrators should review and approve learner profiles in a privileged console; never rely on a learner's self-declaration for approval.
+5. Edit `assets/js/account-config.js` to enter the Supabase **project URL** and **publishable / anon key**. These two values are designed for browser use. **Never paste a service_role key, database password, access token or other secret into website files or chat.**
+6. Use Supabase's Auth admin dashboard to **invite** an individual learner by a permitted contact email. New accounts default to `pending`, with guardian approval **false**. After verification, a privileged admin can set `approval_status='approved'` and `guardian_approval_recorded=true`.
+7. Test with two approved test learners using separate browsers: ensure they cannot read or update each other's profile, enrolments or progress. Verify password recovery and account suspension before admitting real learners.
+
+### Roles and data security
+
+- `tkz_profiles`: each user can read only their profile. Public users cannot change roles, approval state or guardian permission.
+- `tkz_enrollments`: an approved learner can create and view only their own course enrolments.
+- `tkz_progress`: an approved learner can read and update only their own week-completion flags for enrolled courses.
+- Teacher and administrator workflows are **not** yet public website features. Account approvals are controlled through the privileged Supabase administrator environment, not by learner metadata.
+- The dashboard's progress is **self-reported**, not validated assignments or certified results. The existing public Learning Studio retains browser-local progress; these two progress systems are not automatically migrated or synchronised.
+- The school should review its privacy statement, data-retention schedule and parental/guardian consent process before onboarding minors.
+
+### New files
+
+- `my-portal.html` — secure learner login and personal dashboard
+- `assets/js/account.js` — authenticated app logic
+- `assets/js/account-config.js` — public client configuration; disabled until connected
+- `assets/css/account.css` — mobile-friendly portal styling
+- `supabase/migrations/001_tkz_student_accounts.sql` — least-privilege database schema and row-level security
