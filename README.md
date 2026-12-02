@@ -1,3 +1,42 @@
 # Tinuola Knowledge Zone (TKZ)
 
-Official TKZ landing page source code.
+Official source for the responsive TKZ public landing page, an initiative associated with Tinuola International School.
+
+**Live website:** https://tinuolaknowledge.vercel.app/
+
+## Features
+
+- Responsive landing page and navigation
+- TKZ programme information and student registration link
+- Enquiry form that opens WhatsApp with a prefilled message to the TKZ contact number
+- Privacy policy, terms, sitemap, and robots.txt
+
+## Run locally
+
+Open `index.html` in a browser, or serve the repository root with a static HTTP server:
+
+```bash
+python3 -m http.server 8000
+```
+
+Visit http://localhost:8000.
+
+## Hosting
+
+This is a static site and needs no build step. On Vercel, set framework preset to **Other**, build command to blank, and output directory to `.` for the repository root. If connected to an existing project, check its root directory configuration before deploying.
+
+## Website files
+
+- `index.html` — landing page
+- `assets/css/styles.css` — styling
+- `assets/js/main.js` — navigation and WhatsApp enquiry behaviour
+- `privacy.html` and `terms.html` — informational pages
+- `favicon.svg`, `robots.txt`, `sitemap.xml` — site assets and SEO
+
+## Enquiries
+
+The form opens WhatsApp with a draft message that the visitor must send manually. It does **not** save form data or automatically submit it to a backend. Avoid entering sensitive personal information.
+
+## Content maintenance
+
+Student registration is linked to the existing TKZ Google Form. The student programme notes that participating students must personally own a laptop. Public visitors can also send enquiries. Review school information and policies before updates.
