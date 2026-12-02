@@ -45,3 +45,11 @@ Student emails, identities and grades must not be shared in GitHub issues, commi
 - The student and admin UI are **deliberately disabled** until Auth settings and permissions are verified.
 - No instructor grading or certificates are implemented.
 - This is a restricted administrative interface, not a substitute for safeguarding policies, school consent records or a formal data protection review.
+
+## Verified checks and audit bootstrap fix (December 2026)
+
+- Executed a read-only SQL test using `SET LOCAL ROLE authenticated` and a non-existent sample UUID. The simulated non-admin session returned `is_admin = false` and saw zero profile and audit records. Authenticated clients have no UPDATE permission for `role` or `guardian_approval_recorded`.
+- The `approval_status` column has UPDATE permission **only in combination with its administrator-only RLS policy**. The column grant is necessary for the approved administrator dashboard; a normal learner cannot use it to approve themselves.
+- Applied migration `007_bootstrap_safe_admin_audit.sql`: system-privileged account-status updates made during approved initial configuration are logged without falsely attributing them to a student session. The audit event's actor is null in this rare case, and the reference points to the project's privileged audit logs.
+- Supabase security checks returned zero warnings after this change.
+- No student accounts or administrator accounts have yet been created; live invited-user login tests are still outstanding. SQL simulations are useful, but are **not a substitute** for using two genuinely authenticated test accounts in separate sessions.
