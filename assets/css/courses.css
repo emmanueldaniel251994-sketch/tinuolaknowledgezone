@@ -1,0 +1,42 @@
+/* TKZ Digital Skills Academy course pages */
+.course-hero{padding:134px 0 64px;background:radial-gradient(ellipse at 85% 12%,rgba(54,130,220,.18),transparent 50%),linear-gradient(130deg,#07152d,#10294b);color:#fff}
+.course-hero .eyebrow{margin:18px 0 18px;color:#82e5bd;letter-spacing:.17em;font-size:.78rem;font-weight:700}
+.course-hero h1{font-size:clamp(2.65rem,6vw,5.4rem);line-height:1.1;max-width:900px;letter-spacing:-.055em;margin:0 0 18px;color:#fff}
+.course-lead{font-size:clamp(1.02rem,2vw,1.25rem);line-height:1.7;max-width:760px;color:#d8e4f3}
+.course-back{display:inline-block;color:#b8daf9;text-decoration:none;font-size:.93rem;padding:8px 0}.course-back:hover,.course-back:focus-visible{color:white;text-decoration:underline}
+.course-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.course-meta span{border:1px solid rgba(255,255,255,.26);border-radius:999px;padding:8px 14px;font-size:.85rem;color:#eff6ff}
+.course-notice{font-size:.88rem;line-height:1.65;color:#d7e4f1;max-width:780px;margin-top:24px;padding-left:14px;border-left:3px solid #8be3bb}
+.course-main{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start;gap:52px;padding-top:76px;padding-bottom:88px}
+.course-content h2{font-size:clamp(1.7rem,3vw,2.6rem);line-height:1.2;letter-spacing:-.035em;margin:12px 0 20px}
+.course-kicker{margin-top:55px}
+.outcomes{list-style:none;padding:0;margin:24px 0 8px;display:grid;gap:14px}
+.outcomes li{position:relative;padding:17px 20px 17px 47px;background:#f2f7fb;border:1px solid #deebf5;border-radius:13px;color:#1a3552;line-height:1.6}
+.outcomes li:before{content:"✓";position:absolute;left:18px;top:16px;color:#03734f;font-weight:800}
+.course-help{font-size:.94rem;line-height:1.7;color:#526780;margin:0 0 22px}
+.week-list{display:grid;gap:11px}
+.week-card{display:flex;align-items:flex-start;gap:18px;border:1px solid #dfebf3;border-radius:14px;background:#fff;padding:20px 22px}
+.week-number{flex:0 0 auto;background:#e6f5f1;border-radius:9px;padding:8px 10px;color:#065c52;font-weight:800;font-size:.81rem;letter-spacing:.02em}
+.week-card h3{font-size:1.04rem;line-height:1.35;margin:0 0 6px;color:#102e4e}
+.week-card p{font-size:.94rem;line-height:1.65;color:#4f6378;margin:0}
+.capstone-box{padding:26px;border-radius:16px;background:#eef8f5;border:1px solid #cbe9de}
+.capstone-box strong{color:#075e50}.capstone-box p{line-height:1.65;margin:12px 0 0;color:#29445c}
+.assessment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+.assessment-grid div{background:#f2f7fb;border:1px solid #e1ebf3;border-radius:12px;padding:18px;display:grid;gap:8px}
+.assessment-grid b{font-size:1.55rem;color:#0b4d73}.assessment-grid span{font-size:.9rem;color:#526780;line-height:1.45}
+.course-sidebar{display:grid;gap:22px;position:sticky;top:95px}
+.course-sidebox{padding:25px;border:1px solid #dce8f1;border-radius:16px;background:#fff;box-shadow:0 8px 30px rgba(7,21,45,.04)}
+.course-sidebox h2{font-size:1.6rem;margin:12px 0 20px}
+.course-sidebox dl{display:grid;gap:5px;margin:0 0 25px}
+.course-sidebox dt{font-size:.76rem;color:#64778b;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-top:14px}
+.course-sidebox dd{margin:0;color:#183753;line-height:1.5;font-size:.95rem}
+.course-sidebox .button{display:block;text-align:center;margin:15px 0}
+.course-sidebox .course-help{font-size:.8rem;margin:18px 0 0}
+.side-links{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:3px}
+.side-links a{display:block;color:#294862;padding:9px 11px;text-decoration:none;border-radius:8px;font-size:.9rem;line-height:1.35}
+.side-links a:hover,.side-links a:focus-visible,.side-links a[aria-current=page]{background:#e7f3f0;color:#065f4e}
+.course-next{display:flex;gap:15px;justify-content:space-between;flex-wrap:wrap;margin-top:50px;border-top:1px solid #dce8f1;padding-top:20px}
+.course-next a{font-weight:700;font-size:.94rem;line-height:1.5;color:#0b5c77;text-decoration:none;max-width:47%}
+.course-next a:hover{text-decoration:underline}
+@media(max-width:900px){.course-main{grid-template-columns:1fr;gap:34px}.course-sidebar{position:static;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.course-hero{padding-top:115px}}
+@media(max-width:600px){.course-hero{padding:110px 0 46px}.course-main{padding-top:48px;padding-bottom:56px}.course-sidebar{grid-template-columns:1fr}.course-sidebox{padding:21px}.week-card{gap:12px;padding:16px}.course-meta span{padding:7px 11px}.assessment-grid{gap:9px}.assessment-grid div{padding:14px}.course-next a{max-width:100%}}
