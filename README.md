@@ -7,6 +7,7 @@ Official source for the responsive TKZ public landing page, an initiative associ
 ## Features
 
 - Responsive landing page and navigation
+- Eight individual proposed 12-week curriculum pages, linked from the Learning Paths section
 - TKZ programme information and student registration link
 - Enquiry form that opens WhatsApp with a prefilled message to the TKZ contact number
 - Privacy policy, terms, sitemap, and robots.txt
@@ -28,6 +29,8 @@ This is a static site and needs no build step. On Vercel, set framework preset t
 ## Website files
 
 - `index.html` — landing page
+- `courses/*.html` — eight individual 12-week curriculum pages
+- `assets/css/courses.css` — responsive curriculum page styling
 - `assets/css/styles.css` — styling
 - `assets/js/main.js` — navigation and WhatsApp enquiry behaviour
 - `privacy.html` and `terms.html` — informational pages
@@ -40,3 +43,7 @@ The form opens WhatsApp with a draft message that the visitor must send manually
 ## Content maintenance
 
 Student registration is linked to the existing TKZ Google Form. The student programme notes that participating students must personally own a laptop. Public visitors can also send enquiries. Review school information and policies before updates.
+
+## Curriculum pages
+
+The eight course pages provide proposed 12-week syllabi, learning outcomes, practice tasks, capstone projects and suggested assessments. They do not announce active classes, enrolment periods, instructor assignments, pricing or certificates. Each Explore link on the homepage opens the corresponding course page.
