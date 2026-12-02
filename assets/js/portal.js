@@ -77,8 +77,63 @@
       weeksContainer.appendChild(b);
     });
   }
+  function renderExtendedPythonLesson(current, pack, done, n) {
+    const safe = escapeHTML;
+    const section = (title, body, extra='') => '<section class="tkz-material '+extra+'"><h4>'+title+'</h4>'+body+'</section>';
+    const paragraphs = arr => arr.map(p=>'<p>'+safe(p)+'</p>').join('');
+    const steps = arr => '<ol class="tkz-numbered">'+arr.map(p=>'<li>'+safe(p)+'</li>').join('')+'</ol>';
+    const outcomes = '<ul class="tkz-points">'+pack.objectives.map(p=>'<li>'+safe(p)+'</li>').join('')+'</ul>';
+    const glossary = '<dl class="tkz-glossary">'+pack.glossary.map(([term,def])=>'<div><dt>'+safe(term)+'</dt><dd>'+safe(def)+'</dd></div>').join('')+'</dl>';
+    const example = '<h5>Learning goal</h5><p>'+safe(pack.worked.goal)+'</p><pre class="tkz-code"><code>'+safe(pack.worked.code)+'</code></pre><h5>Follow the example step by step</h5>'+steps(pack.worked.walkthrough)+'<h5>Expected result</h5><pre class="tkz-code tkz-output"><code>'+safe(pack.worked.output)+'</code></pre>';
+    const practical = '<p><strong>Goal:</strong> '+safe(pack.practical.goal)+'</p>'+steps(pack.practical.steps)+'<p><strong>Check your work:</strong> '+safe(pack.practical.expected)+'</p>';
+    const assignment = '<p><strong>Your task:</strong> '+safe(pack.assignment.task)+'</p><h5>Requirements</h5>'+steps(pack.assignment.requirements)+'<p><strong>Success criteria:</strong> '+safe(pack.assignment.success)+'</p><button class="studio-action-secondary tkz-copy-task" type="button" id="portal-copy-assignment">Copy assignment instructions</button><span id="portal-copy-feedback" class="tkz-copy-feedback" aria-live="polite"></span>';
+    const quiz = '<div class="tkz-quiz-intro"><span class="studio-kicker-dark">CHECK YOUR UNDERSTANDING</span><h4>Quick knowledge check · 3 questions</h4><p>Choose one answer for each question and check your responses. If you miss one, revisit the explanation and try again.</p></div>'+pack.checks.map((q,i)=>'<fieldset class="tkz-quiz-options tkz-question"><legend>Question '+(i+1)+'. '+safe(q.question)+'</legend>'+q.options.map((opt,j)=>'<label class="tkz-quiz-option"><input type="radio" name="tkz-python-quiz-'+i+'" value="'+j+'"><span class="tkz-letter">'+'ABCD'[j]+'</span><span>'+safe(opt)+'</span></label>').join('')+'</fieldset>').join('')+'<button class="studio-action tkz-check-answer" type="button" id="portal-check-python">Check my answers</button><div id="portal-python-quiz-feedback" class="tkz-feedback-list" role="status" aria-live="polite"></div>';
+    const guide = '<details class="tkz-instructor"><summary>Instructor guide · Teaching JSS3–SS3</summary><div>'+steps(pack.teacherTips)+'<p><strong>Suggested weekly delivery:</strong> 30 minutes recap and explanation, 50 minutes worked demonstration, 50 minutes supervised practical, 60 minutes independent assignment work, and 30 minutes feedback. Provide extra scaffolding for JSS3 and optional stretch work for SS2–SS3.</p><p><strong>Assessment:</strong> Review the actual files and the learner’s explanation. The website’s completion mark and quiz feedback are not verified grades.</p></div></details>';
+    lesson.innerHTML = '<div class="studio-lesson-top"><div><p class="studio-kicker-dark">COMPLETE PYTHON COURSE · WEEK '+n+'</p><h3>'+safe(pack.title)+'</h3><p>'+safe(current.detail)+'</p></div><span class="studio-lesson-tag">'+(done?'✓ Completed':'Ready to learn')+'</span></div><div class="tkz-learning-content">'+
+      section('🎯 Learning objectives',outcomes)+
+      section('📚 Important terms explained',glossary)+
+      section('📖 Detailed lesson notes',paragraphs(pack.lesson))+
+      section('💡 Worked example · Python or pseudocode',example,'tkz-example')+
+      '<div class="tkz-full-lessons">'+section('🛠 Guided practical exercise',practical)+section('📝 Weekly assignment',assignment,'tkz-assignment')+'</div>'+
+      '<section class="tkz-quiz">'+quiz+'</section>'+guide+'</div>'+
+      '<div class="studio-lesson-actions"><button type="button" id="portal-toggle-complete" class="studio-action">'+(done?'Mark as not complete':'I completed this week ✓')+'</button><button type="button" id="portal-go-next" class="studio-action-secondary" '+(n===12?'disabled':'')+'>Next week →</button></div>'+
+      '<p class="studio-lesson-note">Self-paced practice only. Store your project files on your own device. This page does not submit or grade assignments or issue official certificates.</p>';
+    $('portal-copy-assignment').addEventListener('click', async () => {
+      const assignmentText = selected.name+' — Week '+n+' — '+pack.title+'\n'+pack.assignment.task+'\n'+pack.assignment.requirements.map((r,i)=>(i+1)+'. '+r).join('\n')+'\nSuccess criteria: '+pack.assignment.success;
+      try { await navigator.clipboard.writeText(assignmentText);$('portal-copy-feedback').textContent=' Assignment copied.'; }
+      catch(e) { $('portal-copy-feedback').textContent=' Copy unavailable. Select the instructions above instead.'; }
+    });
+    $('portal-check-python').addEventListener('click', () => {
+      const results = $('portal-python-quiz-feedback');
+      const answers = pack.checks.map((q,i)=>lesson.querySelector('input[name="tkz-python-quiz-'+i+'"]:checked'));
+      if (answers.some(x=>!x)) { results.textContent='Please answer all three questions first.';return; }
+      let correct=0;
+      results.replaceChildren();
+      pack.checks.forEach((q,i)=>{
+        const ok=Number(answers[i].value)===q.answer;
+        if(ok)correct++;
+        const item=document.createElement('p');
+        item.className=ok?'tkz-result-correct':'tkz-result-incorrect';
+        item.textContent='Question '+(i+1)+': '+(ok?'Correct. ':'Not quite. ')+'Correct answer: '+q.options[q.answer]+'. '+q.explanation;
+        results.appendChild(item);
+      });
+      const summary=document.createElement('strong');
+      summary.textContent='Your practice score: '+correct+' / '+pack.checks.length+'. This score is not stored or submitted.';
+      results.prepend(summary);
+    });
+    $('portal-toggle-complete').addEventListener('click',()=>{
+      const old=getDone(selected.id);
+      completed[selected.id]=old.includes(selectedWeek)?old.filter(i=>i!==selectedWeek):[...old,selectedWeek];
+      save();render();lesson.focus();
+    });
+    $('portal-go-next').addEventListener('click',()=>{
+      if(selectedWeek<11){selectedWeek++;renderWeeks();renderLesson();lesson.focus();}
+    });
+  }
   function renderLesson() {
     const current = selected.weeks[selectedWeek];
+    const extended = selected.id === 'coding-software-development' && window.TKZ_PYTHON_EXTENDED && window.TKZ_PYTHON_EXTENDED[selectedWeek+1];
+    if (extended) { renderExtendedPythonLesson(current, extended, getDone(selected.id).includes(selectedWeek), selectedWeek+1); return; }
     const pack = window.TKZ_MATERIALS[selected.id][selectedWeek];
     const done = getDone(selected.id).includes(selectedWeek);
     const n = selectedWeek + 1;
