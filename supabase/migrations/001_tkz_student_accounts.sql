@@ -16,7 +16,10 @@ using ((select auth.uid()) = id);
 -- Deliberately no browser INSERT, UPDATE or DELETE policy for profiles.
 -- Account approval and guardian-consent verification are administrator operations.
 
-create or replace function public.tkz_create_profile()
+create schema if not exists tkz_private;
+revoke all on schema tkz_private from public, anon, authenticated;
+
+create or replace function tkz_private.tkz_create_profile()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
@@ -27,11 +30,11 @@ begin
   return new;
 end;
 $$;
-revoke all on function public.tkz_create_profile() from public, anon, authenticated;
+revoke all on function tkz_private.tkz_create_profile() from public, anon, authenticated;
 drop trigger if exists tkz_on_auth_created on auth.users;
 create trigger tkz_on_auth_created
 after insert on auth.users
-for each row execute function public.tkz_create_profile();
+for each row execute function tkz_private.tkz_create_profile();
 
 -- Backfill accounts created before this migration, but keep them pending.
 insert into public.tkz_profiles (id)
