@@ -6,7 +6,7 @@ const sections=['admin-locked','admin-signin','admin-denied','admin-dashboard'];
 const state={db:null,user:null,learners:[],enrollments:[],progress:[]};
 const show=id=>sections.forEach(key=>$(key).hidden=key!==id);
 const msg=(text,error=false)=>{const p=$('admin-message');p.textContent=text||'';p.className='account-message'+(error?' is-error':'');};
-if(conf.enabled!==true || !conf.url || !conf.publishableKey || !window.supabase?.createClient){
+if(conf.adminEnabled!==true || !conf.url || !conf.publishableKey || !window.supabase?.createClient){
  show('admin-locked');
  return;
 }
