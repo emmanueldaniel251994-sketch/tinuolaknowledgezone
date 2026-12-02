@@ -1,0 +1,157 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const conf = window.TKZ_ACCOUNT_CONFIG || {};
+  const courseData = window.TKZ_PORTAL_COURSES || [];
+  const sections = ['account-setup','account-login','account-password','account-dashboard'];
+  const safe = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const message = (value, isError=false) => {
+    $('account-message').textContent = value || '';
+    $('account-message').className = 'account-message' + (isError ? ' is-error' : '');
+  };
+  function show(id) { for (const key of sections) $(key).hidden = id !== key; }
+  if (!conf.url || !conf.publishableKey || !/^https:\/\//.test(conf.url) || !window.supabase?.createClient) {
+    show('account-setup');
+    return;
+  }
+  const api = window.supabase.createClient(conf.url, conf.publishableKey, {
+    auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
+  });
+  let currentUser=null;
+  let profile=null;
+  let enrolments=[];
+  let progress=[];
+  let recovery=false;
+  let renderVersion=0;
+  async function refresh(){
+    const version=++renderVersion;
+    const { data:auth, error:authError }=await api.auth.getUser();
+    if(version!==renderVersion) return;
+    if(authError || !auth?.user){ currentUser=null;profile=null;show('account-login');return; }
+    currentUser=auth.user;
+    const {data:p,error:e}=await api.from('tkz_profiles').select('id,display_name,role,approval_status,guardian_approval_recorded').eq('id',currentUser.id).single();
+    if(version!==renderVersion)return;
+    if(e||!p){message('Your profile is unavailable. Please contact TKZ support.',true);show('account-dashboard');$('account-approval').hidden=false;$('account-approved').hidden=true;return;}
+    profile=p;
+    $('account-name').textContent=p.display_name || 'Learner';
+    $('account-email').textContent=currentUser.email||'';
+    show('account-dashboard');
+    const approved=p.approval_status==='approved' && p.guardian_approval_recorded && p.role==='learner';
+    $('account-approval').hidden=approved;
+    $('account-approved').hidden=!approved;
+    if(!approved)return;
+    const [en,pr]=await Promise.all([
+      api.from('tkz_enrollments').select('course_id,enrolled_at').eq('user_id',currentUser.id),
+      api.from('tkz_progress').select('course_id,week_number,completed').eq('user_id',currentUser.id)
+    ]);
+    if(version!==renderVersion)return;
+    if(en.error||pr.error){message('Unable to load your courses. Please retry the page.',true);return;}
+    enrolments=en.data||[];
+    progress=pr.data||[];
+    renderCourses();
+  }
+  function makeCard(course, enrolled){
+    const card=document.createElement('article');
+    card.className='account-course';
+    const completed=progress.filter(p=>p.course_id===course.id && p.completed).length;
+    card.innerHTML='<span class="account-path-tag">'+safe(course.name.includes('Level 1')?'LEVEL 1':course.name.includes('Level 2')?'LEVEL 2':'TKZ LEARNING PATH')+'</span><h4>'+safe(course.name)+'</h4><p>'+safe(course.description)+'</p>';
+    if(!enrolled){
+      const enroll=document.createElement('button');
+      enroll.type='button';enroll.className='account-secondary';enroll.textContent='Enrol in this course';
+      enroll.addEventListener('click', async()=>{
+        enroll.disabled=true;
+        try{
+          const {error}=await api.from('tkz_enrollments').insert({user_id:currentUser.id,course_id:course.id});
+          if(error)throw error;
+          message('Course added to your personal dashboard.');
+          await refresh();
+        }catch(e){message('Enrolment could not be saved. '+(e.message||'Try again.'),true);enroll.disabled=false;}
+      });
+      card.appendChild(enroll);
+    }else{
+      const row=document.createElement('div');row.className='account-course-progress';
+      row.innerHTML='<strong>'+completed+' / 12 weeks</strong><div role="progressbar" aria-label="Weeks completed" aria-valuenow="'+completed+'" aria-valuemin="0" aria-valuemax="12"><span style="width:'+Math.round(completed/12*100)+'%"></span></div>';
+      card.appendChild(row);
+      const link=document.createElement('a');link.className='account-secondary';link.href='/learning-studio.html#'+encodeURIComponent(course.id);link.textContent='Open learning materials ↗';card.appendChild(link);
+      const details=document.createElement('details');details.className='account-week-details';
+      const summary=document.createElement('summary');summary.textContent='Track my weekly progress';details.appendChild(summary);
+      const list=document.createElement('div');list.className='account-week-list';
+      for(let i=0;i<12;i++){
+        const week=course.weeks[i];
+        const finished=progress.some(p=>p.course_id===course.id&&p.week_number===i+1&&p.completed);
+        const label=document.createElement('label');label.className='account-week';
+        const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=finished;
+        const text=document.createElement('span');text.textContent='Week '+(i+1)+': '+week.title;
+        checkbox.addEventListener('change',async()=>{
+          checkbox.disabled=true;
+          const {error}=await api.from('tkz_progress').upsert({
+            user_id:currentUser.id,course_id:course.id,week_number:i+1,
+            completed:checkbox.checked,updated_at:new Date().toISOString()
+          },{onConflict:'user_id,course_id,week_number'});
+          if(error){checkbox.checked=!checkbox.checked;message('Could not save progress. '+(error.message||'Please retry.'),true);}
+          else{
+            const index=progress.findIndex(p=>p.course_id===course.id&&p.week_number===i+1);
+            const row={course_id:course.id,week_number:i+1,completed:checkbox.checked};
+            if(index<0)progress.push(row);else progress[index]=row;
+            message('Your course progress was securely saved.');
+            renderCourses();
+          }
+          checkbox.disabled=false;
+        });
+        label.appendChild(checkbox);label.appendChild(text);list.appendChild(label);
+      }
+      details.appendChild(list);card.appendChild(details);
+    }
+    return card;
+  }
+  function renderCourses(){
+    $('account-my-courses').replaceChildren();
+    $('account-available').replaceChildren();
+    const ids=new Set(enrolments.map(e=>e.course_id));
+    const enrolled=courseData.filter(c=>ids.has(c.id));
+    const available=courseData.filter(c=>!ids.has(c.id));
+    $('account-enrolled-count').textContent=enrolled.length;
+    $('account-weeks-count').textContent=progress.filter(p=>p.completed&&ids.has(p.course_id)).length;
+    if(!enrolled.length) {
+      const p=document.createElement('p');p.className='account-empty';p.textContent='No courses yet. Choose your first course below.';$('account-my-courses').appendChild(p);
+    }
+    if(!available.length){
+      const p=document.createElement('p');p.textContent='You have enrolled in all available courses.';$('account-available').appendChild(p);
+    }
+    enrolled.forEach(c=>$('account-my-courses').appendChild(makeCard(c,true)));
+    available.forEach(c=>$('account-available').appendChild(makeCard(c,false)));
+  }
+  $('login-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=event.target.querySelector('button');button.disabled=true;message('');
+    const form=new FormData(event.target);
+    const {error}=await api.auth.signInWithPassword({email:String(form.get('email')||'').trim(),password:String(form.get('password')||'')});
+    event.target.reset();button.disabled=false;
+    if(error){message('Unable to sign in. Check your credentials or contact TKZ support.',true);return;}
+    await refresh();
+  });
+  $('forgot-password').addEventListener('click',async()=>{
+    const email=prompt('Enter the email address for your TKZ account:');
+    if(!email)return;
+    const {error}=await api.auth.resetPasswordForEmail(email.trim(),{redirectTo:location.origin+'/my-portal.html'});
+    message(error?'Could not request a reset. Contact TKZ support.':'If your account exists, a password reset message will be sent.',!!error);
+  });
+  $('password-form').addEventListener('submit',async e=>{
+    e.preventDefault();const data=new FormData(e.target);
+    const pass=String(data.get('password')||'');
+    if(pass.length<12||pass!==String(data.get('confirm')||'')){message('Use at least 12 characters and match both password entries.',true);return;}
+    const {error}=await api.auth.updateUser({password:pass});
+    if(error){message('Unable to update password. '+error.message,true);return;}
+    e.target.reset();recovery=false;message('Password updated successfully.');await refresh();
+  });
+  $('change-password').addEventListener('click',()=>{show('account-password');message('');});
+  $('sign-out').addEventListener('click',async()=>{const {error}=await api.auth.signOut();if(error){message('Sign out failed. Please retry.',true);return;}currentUser=null;message('Signed out successfully.');show('account-login');});
+  api.auth.onAuthStateChange((event)=>{
+    if(event==='PASSWORD_RECOVERY'){recovery=true;show('account-password');message('Create your new password to continue.');}
+    if(event==='SIGNED_OUT'){currentUser=null;profile=null;show('account-login');}
+  });
+  api.auth.getSession().then(async()=>{
+    if(recovery)return;
+    await refresh();
+  }).catch(()=>{show('account-login');message('Unable to check session. Please refresh.',true);});
+})();
