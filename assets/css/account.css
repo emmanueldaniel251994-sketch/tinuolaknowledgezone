@@ -1,0 +1,55 @@
+/* TKZ personal learner portal: mobile-first and accessible */
+.account-hero{background:linear-gradient(130deg,#07152d,#123956);padding:74px 0 55px;color:#fff}
+.account-hero h1{font-size:clamp(2rem,4.7vw,3.8rem);color:#fff;letter-spacing:-.045em;margin:10px 0 14px}
+.account-hero p:last-child{max-width:740px;color:#d3e3ef;line-height:1.7}
+.account-main{max-width:1120px;padding-top:40px;padding-bottom:90px;min-height:430px}
+.account-main [hidden]{display:none!important}
+.account-message:empty{display:none}
+.account-message{padding:14px 17px;background:#e8f6ed;border:1px solid #b9e2c8;border-radius:12px;margin-bottom:20px;color:#174f32;font-size:.9rem}
+.account-message.is-error{background:#fff1f0;border-color:#f1c5c1;color:#8a2d29}
+.account-panel{background:#fff;border:1px solid #dde9f2;border-radius:18px;padding:35px;max-width:650px;box-shadow:0 10px 35px rgba(6,25,48,.05)}
+.account-panel h2{font-size:2rem;letter-spacing:-.03em;margin:12px 0;color:#103854}
+.account-panel p{font-size:.94rem;line-height:1.8;color:#536c82}
+.account-kicker{font-size:.7rem;font-weight:800;letter-spacing:.13em;color:#16877e}
+.account-form{display:grid;gap:18px;margin:25px 0 16px}
+.account-form label{display:grid;gap:7px;font-size:.89rem;font-weight:700;color:#27455b}
+.account-form input{width:100%;border:1px solid #b8ccd9;border-radius:9px;padding:13px;font:inherit;color:#122c43;background:white}
+.account-form input:focus{outline:3px solid rgba(2,136,138,.21);border-color:#058e8a}
+.account-primary,.account-secondary{display:inline-block;border-radius:10px;padding:13px 18px;font:inherit;font-size:.87rem;font-weight:800;text-decoration:none;cursor:pointer}
+.account-primary{background:#087e70;color:white;border:1px solid #087e70}
+.account-primary:hover{background:#05695d}
+.account-secondary{border:1px solid #9fc3cc;color:#096c6c;background:#fff}
+.account-secondary:hover{background:#e9f7f5}
+.account-primary:disabled,.account-secondary:disabled{cursor:wait;opacity:.5}
+.account-link-button{background:transparent;border:0;padding:8px 0;font:inherit;font-size:.86rem;font-weight:700;color:#087d75;cursor:pointer}
+.account-link-button:hover{text-decoration:underline}
+.account-footnote{font-size:.78rem!important;color:#6c8192!important;margin-top:21px}
+.account-welcome{display:flex;justify-content:space-between;align-items:start;gap:24px;margin-bottom:26px}
+.account-welcome h2{font-size:clamp(1.7rem,3vw,2.5rem);letter-spacing:-.03em;color:#0e2c47;margin:8px 0}
+.account-welcome p{font-size:.83rem;color:#60758a}
+.account-toolbar{display:flex;flex-wrap:wrap;gap:18px}
+#account-approval{max-width:none}
+.account-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:35px}
+.account-summary>div{border:1px solid #dde9f2;background:#fff;padding:22px;border-radius:15px;display:grid;gap:7px}
+.account-summary small{font-size:.7rem;color:#637a8e;letter-spacing:.08em;font-weight:800}
+.account-summary strong{font-size:2rem;color:#0f4e67}
+.account-heading{margin:29px 0 15px}
+.account-heading h3{font-size:1.55rem;color:#173951;margin:0 0 5px}
+.account-heading p{font-size:.88rem;color:#5b6f82;margin:0}
+.account-course-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.account-course{background:#fff;border:1px solid #dce8f0;border-radius:16px;padding:23px;min-width:0}
+.account-course h4{font-size:1.13rem;margin:10px 0;color:#173e56;line-height:1.4}
+.account-course p{font-size:.84rem;color:#5a7287;line-height:1.7;min-height:70px}
+.account-path-tag{font-size:.7rem;letter-spacing:.1em;font-weight:800;color:#0a8b7c}
+.account-course-progress{margin:15px 0}
+.account-course-progress strong{font-size:.84rem;color:#22536d}
+.account-course-progress>div{margin:9px 0 15px;height:7px;border-radius:50px;overflow:hidden;background:#e4eef5}
+.account-course-progress span{height:100%;background:#128d7d;display:block}
+.account-week-details{margin-top:16px;border-top:1px solid #e1eaf1;padding-top:15px}
+.account-week-details summary{cursor:pointer;font-size:.82rem;font-weight:800;color:#174d65}
+.account-week-list{display:grid;gap:8px;margin-top:14px;max-height:340px;overflow-y:auto}
+.account-week{display:flex;gap:10px;align-items:start;font-size:.79rem;line-height:1.5;color:#38576d;padding:5px 0}
+.account-week input{accent-color:#087e70;margin-top:4px}
+.account-empty{padding:20px;background:#edf4f8;border-radius:10px;font-size:.9rem;color:#547085}
+@media(max-width:750px){.account-main{padding-top:25px}.account-welcome{flex-direction:column}.account-summary{grid-template-columns:1fr 1fr}.account-course-grid{grid-template-columns:1fr}.account-panel{padding:22px}}
+@media(max-width:430px){.account-summary{grid-template-columns:1fr}.account-hero{padding:43px 0}.account-course{padding:18px}}
