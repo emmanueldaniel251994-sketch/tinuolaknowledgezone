@@ -135,3 +135,17 @@ A new **My TKZ Account** page at `/my-portal.html` provides a real Supabase Auth
 - `assets/js/account-config.js` — public client configuration; disabled until connected
 - `assets/css/account.css` — mobile-friendly portal styling
 - `supabase/migrations/001_tkz_student_accounts.sql` — least-privilege database schema and row-level security
+
+## Learning Studio ↔ Private dashboard progress synchronisation
+
+The public Learning Studio includes `assets/js/studio-cloud.js`, loaded after the project's public Supabase configuration and before `data-learning-app.js`. This bridge is **inactive while `account-config.js` has `enabled: false`**.
+
+Once the school finishes secure invitation-only Auth configuration and authorises account activation:
+- Visitors can still read lessons, practise, and mark progress locally without signing in.
+- When an approved learner is signed in, the studio reads the learner's own course enrolments and week-completion rows through Supabase's authenticated client with RLS.
+- For **enrolled courses**, completion marks and course resets are saved remotely before the interface reports success. Failed saves do not falsely mark the lesson completed.
+- For other courses, public local-only practice remains available until the learner enrols via `/my-portal.html`.
+- Remotely saved course records are not written into shared browser localStorage. This protects against unintentionally leaving a signed-in learner's cloud progress on a shared device.
+- The private dashboard and Learning Studio use the same `tkz_progress` table; refresh the other page to see the latest changes.
+
+**No student account has been created or validated using live sign-in yet**. Test separate adult learner accounts, reset flows, email delivery, invitation-only restrictions and guardian-approved activation before switching on authentication. Progress is self-reported, not verified coursework or certification.
