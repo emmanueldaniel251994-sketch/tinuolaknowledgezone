@@ -97,3 +97,10 @@ All eight 12-week programmes are now accessible with detailed lesson notes and s
 The original detailed Python course is in `assets/js/python-course-full.js`. The remaining 84 expanded weekly modules are in `assets/js/expanded-all-courses.js`, which contains seven authored subject packs and their module assembler. The course outlines and introductory materials remain in `assets/js/learning-catalog.js`. `assets/js/portal.js` renders the complete lessons for all eight tracks.
 
 There are 96 full course modules and 288 practice knowledge-check questions. These checks explain answers after submission but do not maintain verified academic scores. Completion tracking is self-reported and local to the browser; student accounts, upload submissions, instructor grading and official certificates are not part of the current static site. Lesson materials are beginner foundations and should be reviewed and adapted by qualified instructors before formal use.
+
+
+## Two-level data learning pathway
+
+The homepage still displays eight main learning areas, but **Data Analysis & Data Science** now includes two 12-week self-learning levels (24 weeks of content). **Level 1 — Data Analysis Fundamentals** is designed for JSS3–SS3 beginners using Excel/Google Sheets, cleaning, descriptive statistics, percentages, charts and dashboards. It includes 12 complete detailed lessons and 36 self-check questions. **Level 2 — Introduction to Data Science** builds toward Python, Pandas and data-science thinking, and currently includes foundational review material before more advanced topics. Learners should normally begin with Level 1. The Learning Studio now lists nine course choices to represent these two levels separately.
+
+Data Level 1 content: `assets/js/data-analysis-level1.js`. Pathway setup: `assets/js/data-levels-setup.js`. Public syllabus: `courses/data-analysis-fundamentals.html`. Existing progress stored for the original `data-science` course remains under the same identifier. No formal grade or accredited certificate is issued by the self-learning site.
