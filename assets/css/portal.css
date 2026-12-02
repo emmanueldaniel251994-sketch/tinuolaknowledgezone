@@ -114,3 +114,28 @@
 .tkz-instructor p{font-size:.84rem!important;line-height:1.85!important;color:#415b75!important}
 .studio-lesson-top>div>p:last-child{font-size:.9rem;color:#647990}
 @media(max-width:670px){.tkz-material,.tkz-quiz{padding:16px}.tkz-learning-content .studio-lesson-grid>.tkz-material{height:auto;margin-bottom:10px}}
+
+/* TKZ expanded JSS3–SS3 Python textbook course */
+.tkz-points{margin:8px 0 2px;padding-left:21px;display:grid;gap:10px;color:#2f4d65;font-size:.91rem;line-height:1.8}
+.tkz-glossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.tkz-glossary>div{padding:15px;border:1px solid #d8e7ef;background:#fff;border-radius:11px}
+.tkz-glossary dt{font-weight:800;color:#103c5b;font-size:.9rem;line-height:1.5;margin-bottom:5px;overflow-wrap:anywhere}
+.tkz-glossary dd{margin:0;color:#486177;font-size:.86rem;line-height:1.75}
+.tkz-learning-content .tkz-material>p + p{margin-top:15px}
+.tkz-learning-content h5{font-size:.9rem;margin:20px 0 8px;color:#174661}
+.tkz-code{padding:19px;border-radius:12px;overflow-x:auto;background:#0d2239;color:#ecf7fe;font:500 .88rem/1.8 'DM Mono',ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4;white-space:pre}
+.tkz-code code{font:inherit}
+.tkz-output{background:#142f3b;color:#b5f4df}
+.tkz-numbered{padding-left:25px;margin:12px 0;color:#38546d}
+.tkz-numbered li{padding-left:5px;margin:9px 0;font-size:.88rem;line-height:1.8}
+.tkz-full-lessons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:22px 0}
+.tkz-full-lessons .tkz-material{margin:0;min-width:0}
+.tkz-question{margin:20px 0 24px;gap:8px}
+.tkz-question legend{font-weight:800;font-size:.94rem}
+.tkz-feedback-list{margin-top:19px;padding:16px;border:1px solid #d9e7ee;border-radius:11px;background:#f6fafc;font-size:.84rem;line-height:1.75}
+.tkz-feedback-list:empty{display:none}
+.tkz-feedback-list strong{display:block;color:#19435b;margin-bottom:9px}
+.tkz-feedback-list p{margin:7px 0;font-size:.84rem}
+.tkz-result-correct{color:#087158!important}
+.tkz-result-incorrect{color:#8c522b!important}
+@media(max-width:780px){.tkz-glossary,.tkz-full-lessons{grid-template-columns:1fr}.tkz-code{font-size:.76rem;padding:13px}.tkz-glossary>div{padding:13px}}
