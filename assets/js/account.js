@@ -10,7 +10,7 @@
     $('account-message').className = 'account-message' + (isError ? ' is-error' : '');
   };
   function show(id) { for (const key of sections) $(key).hidden = id !== key; }
-  if (!conf.url || !conf.publishableKey || !/^https:\/\//.test(conf.url) || !window.supabase?.createClient) {
+  if (conf.enabled !== true || !conf.url || !conf.publishableKey || !/^https:\/\//.test(conf.url) || !window.supabase?.createClient) {
     show('account-setup');
     return;
   }
