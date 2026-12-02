@@ -88,3 +88,12 @@ Each weekly lesson includes:
 The Learning Studio automatically uses this expanded course for Coding & Software Development while preserving the existing materials for all other tracks. Tests and self-reported completion are **local practice**, not an official grade or verified course completion. The activities use fictional information; no genuine learner records should be entered into demonstrations.
 
 To start, open `/learning-studio.html#coding-software-development`.
+
+
+## Expanded self-learning curriculum: all eight tracks
+
+All eight 12-week programmes are now accessible with detailed lesson notes and student-friendly explanations, including a glossary of four or more terms per week, worked demonstrations, numbered practical exercises, weekly assignment requirements, three self-check questions with feedback, and instructor guidance. The expanded lessons target JSS3–SS3 beginners and use safe fictional practice examples.
+
+The original detailed Python course is in `assets/js/python-course-full.js`. The remaining 84 expanded weekly modules are in `assets/js/expanded-all-courses.js`, which contains seven authored subject packs and their module assembler. The course outlines and introductory materials remain in `assets/js/learning-catalog.js`. `assets/js/portal.js` renders the complete lessons for all eight tracks.
+
+There are 96 full course modules and 288 practice knowledge-check questions. These checks explain answers after submission but do not maintain verified academic scores. Completion tracking is self-reported and local to the browser; student accounts, upload submissions, instructor grading and official certificates are not part of the current static site. Lesson materials are beginner foundations and should be reviewed and adapted by qualified instructors before formal use.
