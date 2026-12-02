@@ -55,9 +55,21 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
       }
     }
   } catch (e) { storageAvailable = false; }
+  let cloudEnrolled = new Set();
+  const cloud = window.TKZ_CLOUD_PROGRESS;
+  const status = document.getElementById('portal-sync-status');
+  function syncNote(text, warning=false) {
+    if (!status) return;
+    status.textContent = text;
+    status.style.color = warning ? '#9b3d20' : '';
+  }
   function save() {
     if (!storageAvailable) return;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(completed)); }
+    try {
+      // Never persist the signed-in learner's cloud records into shared browser storage.
+      const localOnly = Object.fromEntries(Object.entries(completed).filter(([id])=>!cloudEnrolled.has(id)));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(localOnly));
+    }
     catch (e) { storageAvailable = false; }
   }
   function escapeHTML(s) {
@@ -151,10 +163,25 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
       summary.textContent='Your practice score: '+correct+' / '+pack.checks.length+'. This score is not stored or submitted.';
       results.prepend(summary);
     });
-    $('portal-toggle-complete').addEventListener('click',()=>{
-      const old=getDone(selected.id);
-      completed[selected.id]=old.includes(selectedWeek)?old.filter(i=>i!==selectedWeek):[...old,selectedWeek];
-      save();render();lesson.focus();
+    $('portal-toggle-complete').addEventListener('click', async (event)=>{
+      const courseId=selected.id, weekIndex=selectedWeek;
+      const wasDone=getDone(courseId).includes(weekIndex);
+      const action=event.currentTarget;
+      action.disabled=true;
+      if(cloud?.activeFor(courseId)){
+        try {
+          await cloud.mark(courseId,weekIndex,!wasDone);
+          syncNote('Saved to your private TKZ account.');
+        } catch(err) {
+          syncNote('Cloud save failed. Your progress was not changed. Please retry.',true);
+          action.disabled=false;
+          return;
+        }
+      }
+      const prior=getDone(courseId);
+      completed[courseId]=wasDone?prior.filter(i=>i!==weekIndex):[...prior,weekIndex];
+      if(!cloud?.activeFor(courseId))save();
+      if(selected.id===courseId){render();lesson.focus();}
     });
     $('portal-go-next').addEventListener('click',()=>{
       if(selectedWeek<11){selectedWeek++;renderWeeks();renderLesson();lesson.focus();}
@@ -204,12 +231,25 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
       feedback.textContent = (correct ? '✓ Good work! ' : 'Not quite. ') + pack.quiz.feedback + (correct ? '' : ' Review the lesson notes and try again.');
       feedback.className = 'tkz-answer-feedback ' + (correct ? 'is-correct' : 'is-incorrect');
     });
-    $('portal-toggle-complete').addEventListener('click', () => {
-      const old = getDone(selected.id);
-      completed[selected.id] = old.includes(selectedWeek) ? old.filter(i => i !== selectedWeek) : [...old, selectedWeek];
-      save();
-      render();
-      lesson.focus();
+    $('portal-toggle-complete').addEventListener('click', async (event)=>{
+      const courseId=selected.id, weekIndex=selectedWeek;
+      const wasDone=getDone(courseId).includes(weekIndex);
+      const action=event.currentTarget;
+      action.disabled=true;
+      if(cloud?.activeFor(courseId)){
+        try {
+          await cloud.mark(courseId,weekIndex,!wasDone);
+          syncNote('Saved to your private TKZ account.');
+        } catch(err) {
+          syncNote('Cloud save failed. Your progress was not changed. Please retry.',true);
+          action.disabled=false;
+          return;
+        }
+      }
+      const prior=getDone(courseId);
+      completed[courseId]=wasDone?prior.filter(i=>i!==weekIndex):[...prior,weekIndex];
+      if(!cloud?.activeFor(courseId))save();
+      if(selected.id===courseId){render();lesson.focus();}
     });
     $('portal-go-next').addEventListener('click', () => {
       if (selectedWeek < 11) {
@@ -231,10 +271,17 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
     renderWeeks();
     renderLesson();
   }
-  $('portal-reset').addEventListener('click',()=>{
-    if (!confirm('Reset the completed weeks for '+selected.name+' on this device?')) return;
-    completed[selected.id]=[];
-    save();selectedWeek=0;render();
+  $('portal-reset').addEventListener('click',async()=>{
+    const courseId=selected.id;
+    const onAccount=!!cloud?.activeFor(courseId);
+    if(!confirm('Reset '+(onAccount?'saved account':'local browser')+' progress for '+selected.name+'?'))return;
+    if(onAccount){
+      try{await cloud.reset(courseId);syncNote('Course progress reset in your private account.');}
+      catch(e){syncNote('Could not reset cloud progress. Please retry.',true);return;}
+    }
+    completed[courseId]=[];
+    if(!onAccount)save();
+    if(selected.id===courseId){selectedWeek=0;render();}
   });
   const requested = decodeURIComponent(location.hash.slice(1));
   selected = courses.find(c=>c.id===requested) || courses[0];
@@ -245,4 +292,12 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
     if(course && course.id!==selected.id) {selected=course;selectedWeek=0;render();}
   });
   loading.hidden=true;root.hidden=false;render();
+  if(cloud){
+    cloud.boot((remote,enrolled)=>{
+      cloudEnrolled=new Set(enrolled);
+      for(const [id,done] of Object.entries(remote))completed[id]=done;
+      syncNote('Signed in: enrolled-course progress is synced securely to your TKZ account. Other courses remain local until you enrol.');
+      render();
+    }).catch(()=>syncNote('Account sync could not start. You can continue learning locally.',true));
+  }
 })();
