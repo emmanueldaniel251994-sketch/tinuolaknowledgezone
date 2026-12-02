@@ -47,3 +47,13 @@ Student registration is linked to the existing TKZ Google Form. The student prog
 ## Curriculum pages
 
 The eight course pages provide proposed 12-week syllabi, learning outcomes, practice tasks, capstone projects and suggested assessments. They do not announce active classes, enrolment periods, instructor assignments, pricing or certificates. Each Explore link on the homepage opens the corresponding course page.
+
+
+## Learning Studio (self-guided preview)
+
+- `learning-studio.html` — student-friendly self-guided course dashboard
+- `assets/js/portal-data.js` — structured 12-week programme outlines (8 courses, 96 weeks)
+- `assets/js/portal.js` — course selection, lesson guides, completion tracking and reset
+- `assets/css/portal.css` — responsive dashboard styling
+
+Progress is stored **only in the learner’s browser localStorage**. This prototype has **no authentication, official student enrolments, administrator access, coursework uploads, grading, certificate issuance or server database**. The practice checklist is self-reported, not a verified academic record. It must not be presented as a secure institutional LMS until backend authentication, safeguarding, privacy controls and administrative workflows are implemented.
