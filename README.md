@@ -57,3 +57,17 @@ The eight course pages provide proposed 12-week syllabi, learning outcomes, prac
 - `assets/css/portal.css` — responsive dashboard styling
 
 Progress is stored **only in the learner’s browser localStorage**. This prototype has **no authentication, official student enrolments, administrator access, coursework uploads, grading, certificate issuance or server database**. The practice checklist is self-reported, not a verified academic record. It must not be presented as a secure institutional LMS until backend authentication, safeguarding, privacy controls and administrative workflows are implemented.
+
+## Self-learning lesson library (96 modules)
+
+Every one of the eight programmes now contains twelve authored learning modules. Each includes topic-specific explanations, an illustrative worked example, a practical exercise, a take-home assignment, an objective multiple-choice self-check with feedback, and teaching notes for an instructor or facilitator.
+
+The self-learning content is in `assets/js/materials/*.js`, loaded by `learning-studio.html` and displayed through `assets/js/portal.js`. The lessons are introductory foundation materials, **not** approved professional certifications or proof that a student has completed supervised training.
+
+### Current limitations
+
+- Weekly completion is learner-controlled and stored only on their device.
+- Knowledge-check responses are not saved, graded by a teacher or transmitted to TKZ.
+- Assignment text may be copied, but no assignment submission backend exists.
+- Instructor notes are publicly viewable and are intended as teaching support rather than a private teacher dashboard.
+- Further work is needed for deeper subject examples, instructor review, student safeguarding, authentication, server-side assessment and official certification.
