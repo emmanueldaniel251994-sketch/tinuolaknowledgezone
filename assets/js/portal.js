@@ -3,7 +3,7 @@
   const courses = window.TKZ_PORTAL_COURSES;
   const root = document.getElementById('portal-app');
   const loading = document.getElementById('portal-loading');
-  if (!root || !Array.isArray(courses) || courses.length !== 8 || !window.TKZ_MATERIALS || courses.some(c => !Array.isArray(window.TKZ_MATERIALS[c.id]) || window.TKZ_MATERIALS[c.id].length !== 12)) {
+  if (!root || !Array.isArray(courses) || courses.length !== 9 || !window.TKZ_MATERIALS || courses.some(c => !Array.isArray(window.TKZ_MATERIALS[c.id]) || window.TKZ_MATERIALS[c.id].length !== 12)) {
     if (loading) loading.textContent = 'The learning materials are temporarily unavailable. Please return later.';
     return;
   }
