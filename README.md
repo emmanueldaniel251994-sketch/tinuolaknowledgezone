@@ -71,3 +71,20 @@ The self-learning content is in `assets/js/materials/*.js`, loaded by `learning-
 - Assignment text may be copied, but no assignment submission backend exists.
 - Instructor notes are publicly viewable and are intended as teaching support rather than a private teacher dashboard.
 - Further work is needed for deeper subject examples, instructor review, student safeguarding, authentication, server-side assessment and official certification.
+
+## Expanded Python and software development course (JSS3–SS3)
+
+The Coding & Software Development path has been expanded into a full beginner-oriented twelve-week course for secondary-school learners. The expanded material is kept in `assets/js/python-course-part1.js`, `python-course-part2.js`, and `python-course-part3.js`.
+
+Each weekly lesson includes:
+- Specific learning objectives and a glossary of explained technical terms.
+- Multiple detailed teaching paragraphs using familiar school and community examples.
+- Runnable Python code or clearly labelled pseudocode, with a line-by-line explanation and expected output.
+- A numbered guided practical exercise with an expected result.
+- A weekly assignment with explicit requirements and success criteria.
+- Three age-appropriate multiple-choice knowledge checks, with correct answers and explanations revealed after submission.
+- Instructor guidance and optional differentiation for JSS3 through SS3.
+
+The Learning Studio automatically uses this expanded course for Coding & Software Development while preserving the existing materials for all other tracks. Tests and self-reported completion are **local practice**, not an official grade or verified course completion. The activities use fictional information; no genuine learner records should be entered into demonstrations.
+
+To start, open `/learning-studio.html#coding-software-development`.
