@@ -30,7 +30,8 @@ where id = '<verified-authorised-adult-uuid>'
 
 6. Confirm precisely one intended adult received the role, then use a normal authenticated session to test that `/admin.html` opens and learner sessions cannot access its data.
 7. Review and document a backup administrator, emergency suspension and account-recovery process before inviting real students.
-8. Following successful separate two-adult-account privacy testing and guardian consent arrangements, enable student access by changing `enabled: false` to `enabled: true` in `assets/js/account-config.js` and deploying a tested preview.
+8. After administrator identity verification, invitation-only Auth configuration, and role/access checks pass, activate **only the administrator pilot** by setting `adminEnabled: true` in `assets/js/account-config.js` and deploying a tested preview. Keep `enabled: false` to prevent learner login.
+9. Following successful separate two-adult-account privacy testing and guardian consent arrangements, enable student access separately by setting `enabled: true` in `assets/js/account-config.js` and deploying a tested preview. Do not turn on student access merely to test administrator sign-in.
 
 ## Learner permission checks
 
