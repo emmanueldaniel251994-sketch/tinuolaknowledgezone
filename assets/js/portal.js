@@ -3,7 +3,7 @@
   const courses = window.TKZ_PORTAL_COURSES;
   const root = document.getElementById('portal-app');
   const loading = document.getElementById('portal-loading');
-  if (!root || !Array.isArray(courses) || courses.length !== 8) {
+  if (!root || !Array.isArray(courses) || courses.length !== 8 || !window.TKZ_MATERIALS || courses.some(c => !Array.isArray(window.TKZ_MATERIALS[c.id]) || window.TKZ_MATERIALS[c.id].length !== 12)) {
     if (loading) loading.textContent = 'The learning materials are temporarily unavailable. Please return later.';
     return;
   }
@@ -79,20 +79,59 @@
   }
   function renderLesson() {
     const current = selected.weeks[selectedWeek];
+    const pack = window.TKZ_MATERIALS[selected.id][selectedWeek];
     const done = getDone(selected.id).includes(selectedWeek);
-    const n = selectedWeek+1;
-    lesson.innerHTML = '<div class="studio-lesson-top"><div><p class="studio-kicker-dark">GUIDED LEARNING · WEEK '+n+'</p><h3>'+escapeHTML(current.title)+'</h3></div><span class="studio-lesson-tag">'+(done?'✓ Completed':'In progress')+'</span></div>'+
-      '<div class="studio-lesson-grid"><div><h4>Learning objective</h4><p>'+escapeHTML(current.detail)+'</p><h4>Learn and explore</h4><ol><li>Read the objective and identify any unfamiliar ideas.</li><li>Research the topic using trustworthy learning materials or an instructor-approved resource.</li><li>Demonstrate the concept using the tools recommended for this learning path.</li></ol></div>'+
-      '<div class="studio-practice"><h4>Weekly practice</h4><p>Produce a small example that demonstrates the week’s objective. Save your work locally, review it against the objective and note one improvement.</p><h4>Reflection questions</h4><ul><li>What new concept can you now explain?</li><li>What did you build or demonstrate?</li><li>What would you do differently next time?</li></ul></div></div>'+
-      '<div class="studio-lesson-actions"><button type="button" id="portal-toggle-complete" class="studio-action">'+(done?'Mark as not complete':'Mark week complete ✓')+'</button><button type="button" id="portal-go-next" class="studio-action-secondary" '+(selectedWeek===11?'disabled':'')+'>Next week →</button></div>'+
-      '<p class="studio-lesson-note">This is self-reported practice. No assignment, files, grades or personal details are transmitted to TKZ.</p>';
-    $('portal-toggle-complete').addEventListener('click',()=>{
-      const old = getDone(selected.id);
-      completed[selected.id] = old.includes(selectedWeek) ? old.filter(n=>n!==selectedWeek) : [...old, selectedWeek];
-      save(); render(); lesson.focus();
+    const n = selectedWeek + 1;
+    const safe = escapeHTML;
+    lesson.innerHTML =
+      '<div class="studio-lesson-top"><div><p class="studio-kicker-dark">SELF-LEARNING MODULE · WEEK ' + n + '</p><h3>' + safe(current.title) + '</h3><p>' + safe(current.detail) + '</p></div><span class="studio-lesson-tag">' + (done ? '✓ Completed' : 'Ready to learn') + '</span></div>' +
+      '<div class="tkz-learning-content">' +
+      '<section class="tkz-material"><h4>📖 Lesson notes</h4><p>' + safe(pack.notes) + '</p></section>' +
+      '<section class="tkz-material tkz-example"><h4>💡 Worked example</h4><p>' + safe(pack.example) + '</p></section>' +
+      '<div class="studio-lesson-grid"><section class="tkz-material"><h4>🛠 Guided practical exercise</h4><p>' + safe(pack.practice) + '</p><p class="tkz-tip">Tip: Try the practical task independently before reading your notes again.</p></section>' +
+      '<section class="tkz-material tkz-assignment"><h4>📝 Weekly assignment</h4><p>' + safe(pack.assignment) + '</p><button class="studio-action-secondary tkz-copy-task" type="button" id="portal-copy-assignment">Copy assignment</button><span id="portal-copy-feedback" class="tkz-copy-feedback" aria-live="polite"></span></section></div>' +
+      '<section class="tkz-quiz" aria-label="Self-assessment"><div class="tkz-quiz-intro"><span class="studio-kicker-dark">CHECK YOUR UNDERSTANDING</span><h4>Quick knowledge check</h4><p>Answer the question, then check your answer for immediate feedback. This is a practice check, not an official grade.</p></div>' +
+      '<fieldset class="tkz-quiz-options"><legend>' + safe(pack.quiz.question) + '</legend>' + pack.quiz.options.map((opt, i) => '<label class="tkz-quiz-option"><input type="radio" name="tkz-quiz-answer" value="' + i + '"> <span class="tkz-letter">' + 'ABCD'[i] + '</span><span>' + safe(opt) + '</span></label>').join('') + '</fieldset>' +
+      '<button class="studio-action tkz-check-answer" type="button" id="portal-check-answer">Check answer</button><p id="portal-quiz-feedback" class="tkz-answer-feedback" role="status" aria-live="polite"></p></section>' +
+      '<details class="tkz-instructor"><summary>Instructor guide &amp; suggested teaching approach</summary><div><p>' + safe(pack.teacher) + '</p><p><strong>Suggested session:</strong> 30 minutes to introduce and demonstrate, 45 minutes of guided practice, 45 minutes of independent work, and 20 minutes of feedback and review. Adapt timing to the group.</p><p><strong>Assess using:</strong> The weekly assignment, practical exercise and short verbal explanation. Confirm results using observed work, not the learner’s self-reported completion badge.</p></div></details>' +
+      '</div><div class="studio-lesson-actions"><button type="button" id="portal-toggle-complete" class="studio-action">' + (done ? 'Mark as not complete' : 'I completed this week ✓') + '</button><button type="button" id="portal-go-next" class="studio-action-secondary" ' + (selectedWeek === 11 ? 'disabled' : '') + '>Next week →</button></div>' +
+      '<p class="studio-lesson-note">Completion is self-reported. Save assignment files on your own device: this website does not accept submissions or issue certificates.</p>';
+    $('portal-copy-assignment').addEventListener('click', async () => {
+      const text = selected.name + ' — Week ' + n + ': ' + current.title + '\nAssignment: ' + pack.assignment;
+      const feedback = $('portal-copy-feedback');
+      try {
+        await navigator.clipboard.writeText(text);
+        feedback.textContent = ' Assignment copied.';
+      } catch (e) {
+        feedback.textContent = ' Copy unavailable. Select and copy the assignment text above.';
+      }
     });
-    $('portal-go-next').addEventListener('click',()=>{
-      if (selectedWeek<11) { selectedWeek++; renderWeeks(); renderLesson(); lesson.focus(); }
+    $('portal-check-answer').addEventListener('click', () => {
+      const input = lesson.querySelector('input[name="tkz-quiz-answer"]:checked');
+      const feedback = $('portal-quiz-feedback');
+      if (!input) {
+        feedback.textContent = 'Choose an answer before checking.';
+        feedback.className = 'tkz-answer-feedback';
+        return;
+      }
+      const correct = Number(input.value) === pack.quiz.answer;
+      feedback.textContent = (correct ? '✓ Good work! ' : 'Not quite. ') + pack.quiz.feedback + (correct ? '' : ' Review the lesson notes and try again.');
+      feedback.className = 'tkz-answer-feedback ' + (correct ? 'is-correct' : 'is-incorrect');
+    });
+    $('portal-toggle-complete').addEventListener('click', () => {
+      const old = getDone(selected.id);
+      completed[selected.id] = old.includes(selectedWeek) ? old.filter(i => i !== selectedWeek) : [...old, selectedWeek];
+      save();
+      render();
+      lesson.focus();
+    });
+    $('portal-go-next').addEventListener('click', () => {
+      if (selectedWeek < 11) {
+        selectedWeek++;
+        renderWeeks();
+        renderLesson();
+        lesson.focus();
+      }
     });
   }
   function render() {
