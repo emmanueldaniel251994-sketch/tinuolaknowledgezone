@@ -3,7 +3,11 @@
 const $=id=>document.getElementById(id);
 const conf=window.TKZ_ACCOUNT_CONFIG||{};
 const sections=['admin-locked','admin-signin','admin-reset','admin-new-password','admin-denied','admin-dashboard'];
-const state={db:null,user:null,learners:[],enrollments:[],progress:[],recovering:false};
+// Keep recovery intent before Supabase consumes URL tokens during initialization.
+const recoveryParams=new URLSearchParams(window.location.search);
+const recoveryHash=new URLSearchParams(window.location.hash.replace(/^#/,''));
+const recoveryLink=recoveryParams.get('type')==='recovery'||recoveryHash.get('type')==='recovery';
+const state={db:null,user:null,learners:[],enrollments:[],progress:[],recovering:recoveryLink};
 const show=id=>sections.forEach(key=>$(key).hidden=key!==id);
 const msg=(text,error=false)=>{const p=$('admin-message');p.textContent=text||'';p.className='account-message'+(error?' is-error':'');};
 if(conf.adminEnabled!==true || !conf.url || !conf.publishableKey || !window.supabase?.createClient){
@@ -135,8 +139,32 @@ $('admin-denied-out').addEventListener('click',signOut);
 $('admin-refresh').addEventListener('click',load);
 $('admin-filter').addEventListener('change',render);
 db.auth.onAuthStateChange(event=>{
- if(event==='PASSWORD_RECOVERY'){state.recovering=true;show('admin-new-password');msg('Choose a new password to finish account recovery.');}
- if(event==='SIGNED_OUT'){state.user=null;state.recovering=false;show('admin-signin');}
+ if(event==='PASSWORD_RECOVERY'){
+  state.recovering=true;
+  show('admin-new-password');
+  msg('Choose a new password to finish account recovery.');
+ }
+ if(event==='SIGNED_OUT'){
+  state.user=null;
+  if(!state.recovering){show('admin-signin');}
+ }
 });
-load().catch(()=>{if(!state.recovering){show('admin-signin');msg('Authentication could not be checked. Please retry.',true);}});
+async function start(){
+ // A password recovery URL must not be overwritten by the normal admin dashboard.
+ if(state.recovering){
+  const {data,error}=await db.auth.getSession();
+  if(error||!data?.session){
+   show('admin-signin');
+   msg('This reset link is invalid or expired. Use Forgot password to request a new email.',true);
+   state.recovering=false;
+   return;
+  }
+  show('admin-new-password');
+  msg('Choose a new password to finish account recovery.');
+  return;
+ }
+ await load();
+}
+start().catch(()=>{if(!state.recovering){show('admin-signin');msg('Authentication could not be checked. Please retry.',true);}});
+
 })();
