@@ -2,7 +2,18 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const conf = window.TKZ_ACCOUNT_CONFIG || {};
-  const courseData = window.TKZ_PORTAL_COURSES || [];
+  let courseData = [];
+  let catalogPromise=null;
+  function loadCatalog(){
+    if(window.TKZ_PORTAL_COURSES){courseData=window.TKZ_PORTAL_COURSES;return Promise.resolve();}
+    if(!catalogPromise)catalogPromise=new Promise((resolve,reject)=>{
+      const s=document.createElement('script');s.src='/assets/js/learning-catalog.js';
+      s.onload=()=>{courseData=window.TKZ_PORTAL_COURSES||[];resolve();};
+      s.onerror=()=>{catalogPromise=null;reject(new Error('Cannot load course curriculum'));};
+      document.head.appendChild(s);
+    });
+    return catalogPromise;
+  }
   const sections = ['account-setup','account-login','account-password','account-dashboard'];
   const safe = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const message = (value, isError=false) => {
@@ -39,7 +50,9 @@
     const approved=p.approval_status==='approved' && p.guardian_approval_recorded && p.role==='learner';
     $('account-approval').hidden=approved;
     $('account-approved').hidden=!approved;
-    if(!approved)return;
+    if(!approved){$('account-studio').hidden=true;return;}
+    try{await loadCatalog();}catch(e){message('Could not load curriculum. Refresh and try again.',true);return;}
+    if(version!==renderVersion)return;
     const [en,pr]=await Promise.all([
       api.from('tkz_enrollments').select('course_id,enrolled_at').eq('user_id',currentUser.id),
       api.from('tkz_progress').select('course_id,week_number,completed').eq('user_id',currentUser.id)
@@ -72,7 +85,26 @@
       const row=document.createElement('div');row.className='account-course-progress';
       row.innerHTML='<strong>'+completed+' / 12 weeks</strong><div role="progressbar" aria-label="Weeks completed" aria-valuenow="'+completed+'" aria-valuemin="0" aria-valuemax="12"><span style="width:'+Math.round(completed/12*100)+'%"></span></div>';
       card.appendChild(row);
-      const link=document.createElement('a');link.className='account-secondary';link.href='/learning-studio.html#'+encodeURIComponent(course.id);link.textContent='Open learning materials ↗';card.appendChild(link);
+      const curriculum=document.createElement('details');curriculum.className='account-week-details';
+      const heading=document.createElement('summary');heading.textContent='View complete 12-week curriculum';curriculum.appendChild(heading);
+      const outline=document.createElement('ol');outline.className='account-curriculum-list';
+      for(let i=0;i<course.weeks.length;i++){
+        const week=course.weeks[i];
+        const item=document.createElement('li');
+        const title=document.createElement('strong');title.textContent='Week '+(i+1)+': '+week.title;
+        const detail=document.createElement('p');detail.textContent=week.detail||'';
+        item.append(title,detail);outline.appendChild(item);
+      }
+      curriculum.appendChild(outline);
+      const capstone=document.createElement('p');capstone.textContent='Final project: '+(course.capstone||'Course capstone');curriculum.appendChild(capstone);
+      card.appendChild(curriculum);
+      const open=document.createElement('button');open.className='account-primary';open.type='button';open.textContent='Enter learning arena ↗';
+      open.addEventListener('click',()=>{
+        const panel=$('account-studio');const iframe=$('account-studio-frame');
+        $('account-studio-name').textContent=course.name;
+        panel.hidden=false;iframe.src='/learning-studio.html#'+encodeURIComponent(course.id);
+        panel.scrollIntoView({behavior:'smooth',block:'start'});
+      });card.appendChild(open);
       const details=document.createElement('details');details.className='account-week-details';
       const summary=document.createElement('summary');summary.textContent='Track my weekly progress';details.appendChild(summary);
       const list=document.createElement('div');list.className='account-week-list';
@@ -145,10 +177,11 @@
     e.target.reset();recovery=false;message('Password updated successfully.');await refresh();
   });
   $('change-password').addEventListener('click',()=>{show('account-password');message('');});
-  $('sign-out').addEventListener('click',async()=>{const {error}=await api.auth.signOut();if(error){message('Sign out failed. Please retry.',true);return;}currentUser=null;message('Signed out successfully.');show('account-login');});
+  $('account-studio-close').addEventListener('click',()=>{$('account-studio-frame').removeAttribute('src');$('account-studio').hidden=true;});
+  $('sign-out').addEventListener('click',async()=>{const {error}=await api.auth.signOut();if(error){message('Sign out failed. Please retry.',true);return;}currentUser=null;$('account-studio-frame').removeAttribute('src');$('account-studio').hidden=true;message('Signed out successfully.');show('account-login');});
   api.auth.onAuthStateChange((event)=>{
     if(event==='PASSWORD_RECOVERY'){recovery=true;show('account-password');message('Create your new password to continue.');}
-    if(event==='SIGNED_OUT'){currentUser=null;profile=null;show('account-login');}
+    if(event==='SIGNED_OUT'){currentUser=null;profile=null;$('account-studio-frame').removeAttribute('src');$('account-studio').hidden=true;show('account-login');}
   });
   api.auth.getSession().then(async()=>{
     if(recovery)return;
