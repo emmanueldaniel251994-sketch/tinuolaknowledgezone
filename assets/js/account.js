@@ -68,15 +68,20 @@
     card.className='account-course';
     const completed=progress.filter(p=>p.course_id===course.id && p.completed).length;
     card.innerHTML='<span class="account-path-tag">'+safe(course.name.includes('Level 1')?'LEVEL 1':course.name.includes('Level 2')?'LEVEL 2':'TKZ LEARNING PATH')+'</span><h4>'+safe(course.name)+'</h4><p>'+safe(course.description)+'</p>';
-    if(!enrolled){
+    if(!enrolled && enrolments.length===0){
       const enroll=document.createElement('button');
       enroll.type='button';enroll.className='account-secondary';enroll.textContent='Enrol in this course';
       enroll.addEventListener('click', async()=>{
+        if(enrolments.length!==0){message('You have already chosen your one 12-week learning path.',true);return;}
+        if(!confirm('Choose '+course.name+' as your ONLY learning path for this 12-week programme? You cannot switch or add another course yourself.'))return;
         enroll.disabled=true;
         try{
           const {error}=await api.from('tkz_enrollments').insert({user_id:currentUser.id,course_id:course.id});
-          if(error)throw error;
-          message('Course added to your personal dashboard.');
+          if(error){
+            if(error.code==='23505')throw new Error('You already have one learning path. Only one 12-week course is allowed.');
+            throw error;
+          }
+          message('Your 12-week learning path is confirmed. You can now focus on this course.');
           await refresh();
         }catch(e){message('Enrolment could not be saved. '+(e.message||'Try again.'),true);enroll.disabled=false;}
       });
@@ -141,14 +146,16 @@
     $('account-available').replaceChildren();
     const ids=new Set(enrolments.map(e=>e.course_id));
     const enrolled=courseData.filter(c=>ids.has(c.id));
-    const available=courseData.filter(c=>!ids.has(c.id));
+    const available=enrolments.length ? [] : courseData.filter(c=>!ids.has(c.id));
     $('account-enrolled-count').textContent=enrolled.length;
     $('account-weeks-count').textContent=progress.filter(p=>p.completed&&ids.has(p.course_id)).length;
     if(!enrolled.length) {
-      const p=document.createElement('p');p.className='account-empty';p.textContent='No courses yet. Choose your first course below.';$('account-my-courses').appendChild(p);
+      const p=document.createElement('p');p.className='account-empty';p.textContent='Choose one learning path from the course options below. You will study it for 12 weeks.';$('account-my-courses').appendChild(p);
     }
-    if(!available.length){
-      const p=document.createElement('p');p.textContent='You have enrolled in all available courses.';$('account-available').appendChild(p);
+    const chooser=$('account-course-chooser');
+    chooser.hidden=enrolments.length>0;
+    if(enrolments.length){
+      const p=document.createElement('p');p.className='account-empty';p.textContent='Your learning path is set for 12 weeks. Other courses are unavailable during this programme so you can focus on your chosen subject.';$('account-my-courses').prepend(p);
     }
     enrolled.forEach(c=>$('account-my-courses').appendChild(makeCard(c,true)));
     available.forEach(c=>$('account-available').appendChild(makeCard(c,false)));
