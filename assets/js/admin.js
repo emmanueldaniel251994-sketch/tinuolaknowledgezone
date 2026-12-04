@@ -7,6 +7,7 @@ const sections=['admin-locked','admin-signin','admin-reset','admin-new-password'
 const recoveryParams=new URLSearchParams(window.location.search);
 const recoveryHash=new URLSearchParams(window.location.hash.replace(/^#/,''));
 const recoveryLink=recoveryParams.get('type')==='recovery'||recoveryHash.get('type')==='recovery';
+const recoveryError=recoveryParams.get('error_code')||recoveryHash.get('error_code');
 const state={db:null,user:null,learners:[],enrollments:[],progress:[],recovering:recoveryLink};
 const show=id=>sections.forEach(key=>$(key).hidden=key!==id);
 const msg=(text,error=false)=>{const p=$('admin-message');p.textContent=text||'';p.className='account-message'+(error?' is-error':'');};
@@ -115,7 +116,8 @@ $('admin-reset-form').addEventListener('submit',async e=>{
  const email=String(new FormData(e.target).get('email')||'').trim();
  try{
   const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/admin.html'});
-  msg(error?'Password reset request could not be completed. Contact the TKZ school administrator.':'If this address belongs to an account, you will receive a password reset email.',!!error);
+  const limited=error && (error.status===429 || /rate.limit/i.test(error.message||''));
+  msg(error ? (limited ? 'Supabase email sending limit reached. Please do not request more reset emails until sending is available again.' : 'Password reset request could not be completed. Contact the TKZ school administrator.') : 'If this address belongs to an account, a password reset email will be sent. Open only the newest email, once.',!!error);
  }catch(_){msg('Could not request a reset. Check your internet connection.',true);}
  finally{btn.disabled=false;}
 });
@@ -150,6 +152,13 @@ db.auth.onAuthStateChange(event=>{
  }
 });
 async function start(){
+ // An expired recovery token is not a valid sign-in. Provide clear next steps.
+ if(recoveryError){
+  state.recovering=false;
+  show('admin-signin');
+  msg('That recovery link is invalid or has expired. Request a new reset email after the email sending limit clears. Open only the newest link once.',true);
+  return;
+ }
  // A password recovery URL must not be overwritten by the normal admin dashboard.
  if(state.recovering){
   const {data,error}=await db.auth.getSession();
