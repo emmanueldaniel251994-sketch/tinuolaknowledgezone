@@ -102,7 +102,7 @@
       open.addEventListener('click',()=>{
         const panel=$('account-studio');const iframe=$('account-studio-frame');
         $('account-studio-name').textContent=course.name;
-        panel.hidden=false;iframe.src='/learning-studio.html#'+encodeURIComponent(course.id);
+        panel.hidden=false;iframe.src='/learning-studio.html?embedded=1#'+encodeURIComponent(course.id);
         panel.scrollIntoView({behavior:'smooth',block:'start'});
       });card.appendChild(open);
       const details=document.createElement('details');details.className='account-week-details';
