@@ -6,7 +6,8 @@ const sections=['admin-locked','admin-signin','admin-reset','admin-new-password'
 // Keep recovery intent before Supabase consumes URL tokens during initialization.
 const recoveryParams=new URLSearchParams(window.location.search);
 const recoveryHash=new URLSearchParams(window.location.hash.replace(/^#/,''));
-const recoveryLink=recoveryParams.get('type')==='recovery'||recoveryHash.get('type')==='recovery';
+// Supabase supports fragment-based recovery and code-based callbacks.
+const recoveryLink=recoveryParams.get('type')==='recovery'||recoveryHash.get('type')==='recovery'||recoveryParams.has('code');
 const recoveryError=recoveryParams.get('error_code')||recoveryHash.get('error_code');
 const state={db:null,user:null,learners:[],enrollments:[],progress:[],recovering:recoveryLink};
 const show=id=>sections.forEach(key=>$(key).hidden=key!==id);
@@ -156,11 +157,12 @@ async function start(){
  if(recoveryError){
   state.recovering=false;
   show('admin-signin');
-  msg('That recovery link is invalid or has expired. Request a new reset email after the email sending limit clears. Open only the newest link once.',true);
+  msg('The recovery link was rejected or has expired. Use the most recent unused reset email, or request one new email when Supabase permits it.',true);
   return;
  }
  // A password recovery URL must not be overwritten by the normal admin dashboard.
  if(state.recovering){
+  // Wait for Supabase to process implicit fragments or exchange a callback code.
   const {data,error}=await db.auth.getSession();
   if(error||!data?.session){
    show('admin-signin');
@@ -168,8 +170,10 @@ async function start(){
    state.recovering=false;
    return;
   }
+  // A valid recovery session unlocks password update; avoid routing to the
+  // ordinary dashboard while the recovery link is being processed.
   show('admin-new-password');
-  msg('Choose a new password to finish account recovery.');
+  msg('Recovery link accepted. Choose a new password to finish account recovery.');
   return;
  }
  await load();
