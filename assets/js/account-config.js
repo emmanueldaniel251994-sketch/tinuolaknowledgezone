@@ -3,6 +3,6 @@
 window.TKZ_ACCOUNT_CONFIG = Object.freeze({
   url: "https://nvaczxclpoyjzjjqsldw.supabase.co",
   publishableKey: "sb_publishable_jmncMxgdS1gvKc8MddTEUg_zXeain_s",
-  enabled: false, // Learner accounts remain locked until safeguarding and security sign-off.
-  adminEnabled: true // Restricted adult administrator pilot; learner accounts remain disabled.
+  enabled: true, // Invited learner sign-in only; approvals and guardian permission remain database-enforced.
+  adminEnabled: false // Super Administrator portal paused; existing database role is preserved.
 });
