@@ -37,19 +37,19 @@
       if(profileError||!profile||profile.role!=='learner'||profile.approval_status!=='approved'||profile.guardian_approval_recorded!==true){
         deny('School approval required','Your learner account must be approved, with guardian permission verified where required, before entering the Learning Studio.');return;
       }
-      const {data:verification,error:verificationError}=await db.from('tkz_guardian_verifications')
-       .select('learner_id').eq('learner_id',auth.user.id).maybeSingle();
-      // The authoritative access decision is the RLS-protected approved profile.
-      // Verification rows are not exposed to learners; never make their visibility a requirement here.
-      void verification;void verificationError;
-      const files=[
-        '/assets/js/learning-catalog.js',
-        '/assets/js/python-course-full.js',
-        '/assets/js/expanded-all-courses.js',
-        '/assets/js/studio-cloud.js',
-        '/assets/js/data-learning-app.js'
-      ];
-      for(const file of files)await script(file);
+      // The school-approved student's enrolled path is the only curriculum the
+      // Studio may initialize. URL hashes cannot choose another course.
+      const {data:enrolled,error:enrollmentError}=await db.from('tkz_enrollments')
+        .select('course_id').eq('user_id',auth.user.id).limit(2);
+      if(enrollmentError){deny('Unable to verify your course','Please return to your student dashboard and try again.');return;}
+      if(!enrolled?.length){deny('Choose your one learning path','Open your student dashboard and select one course to study for the next 12 weeks.');return;}
+      if(enrolled.length!==1){deny('Your enrolment requires review','TKZ administration must resolve the course assignment before you can continue.');return;}
+      await script('/assets/js/learning-catalog.js');
+      const course=(window.TKZ_PORTAL_COURSES||[]).find(item=>item.id===enrolled[0].course_id);
+      if(!course){deny('Course not available','Your enrolled learning path is not in the published curriculum. Please contact TKZ administration.');return;}
+      window.TKZ_PORTAL_COURSES=[course];
+      // The lesson renderer receives one approved course, never the full catalog.
+      for(const file of ['/assets/js/python-course-full.js','/assets/js/expanded-all-courses.js','/assets/js/studio-cloud.js','/assets/js/data-learning-app.js'])await script(file);
       db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.replace('/my-portal.html');});
     }catch(e){deny('Learning Studio unavailable','We could not verify your access or load course materials. Please return to your learner dashboard and try again.');}
   }
