@@ -12,6 +12,21 @@
   <meta property="og:url" content="https://tinuolaknowledge.vercel.app/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/styles.css"><style>.studio-entry{margin-top:40px;padding:35px;border-radius:18px;background:linear-gradient(120deg,#112b4e,#124359);border:1px solid rgba(67,216,237,.25);display:flex;align-items:center;justify-content:space-between;gap:30px}.studio-entry h3{font-size:clamp(1.5rem,2.6vw,2.2rem);margin:8px 0;color:#fff}.studio-entry p:not(.section-kicker){font-size:.9rem;max-width:630px;color:#cfdeed}.studio-entry .button{flex:0 0 auto}@media(max-width:720px){.studio-entry{flex-direction:column;align-items:flex-start;padding:24px}}</style>
+  <script>
+  // Supabase may fall back to the Site URL after an email recovery link.
+  // Only recovery callbacks are forwarded; never forward ordinary visits.
+  (() => {
+    const query = new URLSearchParams(location.search);
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const isRecovery = query.get('type') === 'recovery' || hash.get('type') === 'recovery';
+    const recoveryError = ['otp_expired','access_denied'].includes(hash.get('error_code')) ||
+      ['otp_expired','access_denied'].includes(query.get('error_code'));
+    if (isRecovery || recoveryError) {
+      // Keep the Supabase callback on the same trusted origin.
+      location.replace('/admin.html' + location.search + location.hash);
+    }
+  })();
+  </script>
   <script defer src="/assets/js/main.js"></script>
 </head>
 <body>
