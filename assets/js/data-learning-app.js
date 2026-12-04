@@ -265,7 +265,8 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
     $('portal-title').setAttribute('tabindex','-1');
     $('portal-description').textContent = selected.description;
     $('portal-capstone').textContent = selected.capstone;
-    $('portal-syllabus').href = '/courses/' + selected.id + '.html';
+    $('portal-syllabus').href = '/my-portal.html';
+    $('portal-syllabus').textContent = 'Curriculum in my dashboard ↗';
     renderCourses();
     renderProgress();
     renderWeeks();
