@@ -9,7 +9,7 @@ const recoveryHash=new URLSearchParams(window.location.hash.replace(/^#/,''));
 // Supabase supports fragment-based recovery and code-based callbacks.
 const recoveryLink=recoveryParams.get('type')==='recovery'||recoveryHash.get('type')==='recovery'||recoveryParams.has('code');
 const recoveryError=recoveryParams.get('error_code')||recoveryHash.get('error_code');
-const state={db:null,user:null,learners:[],enrollments:[],progress:[],verifications:[],recovering:recoveryLink};
+const state={db:null,user:null,learners:[],enrollments:[],progress:[],verifications:[],recovering:recoveryLink,selected:new Set()};
 const show=id=>sections.forEach(key=>$(key).hidden=key!==id);
 const msg=(text,error=false)=>{const p=$('admin-message');p.textContent=text||'';p.className='account-message'+(error?' is-error':'');};
 if(conf.adminEnabled!==true || !conf.url || !conf.publishableKey || !window.supabase?.createClient){
@@ -40,6 +40,7 @@ async function load(){
   msg('Unable to load administrator data. Refresh and check your access.',true);
   return;
  }
+ state.selected.clear();
  state.learners=profiles.data||[];
  state.enrollments=enrollments.data||[];
  state.progress=progress.data||[];
@@ -50,6 +51,8 @@ async function load(){
  $('admin-activity').textContent=state.enrollments.length+' course enrolments and '+state.progress.length+' completed weekly lessons are currently recorded. Completion is self-reported.';
  render();
 }
+function eligible(l){return l.role==='learner'&&l.approval_status==='pending'&&l.guardian_approval_recorded&&state.verifications.some(v=>v.learner_id===l.id);}
+function updateBulk(){const button=$('admin-approve-selected');button.disabled=state.selected.size===0;button.textContent='Approve selected ('+state.selected.size+')';}
 function render(){
  const filter=$('admin-filter').value;
  const target=$('admin-learner-list');
@@ -60,6 +63,12 @@ function render(){
  }
  for(const learner of results){
   const box=document.createElement('article');box.className='account-course';
+  if(eligible(learner)){
+    const selectLabel=document.createElement('label');selectLabel.style.cssText='display:flex;gap:8px;align-items:center;font-weight:700;font-size:.85rem;color:#0d615b';
+    const check=document.createElement('input');check.type='checkbox';check.checked=state.selected.has(learner.id);
+    check.addEventListener('change',()=>{if(check.checked)state.selected.add(learner.id);else state.selected.delete(learner.id);updateBulk();});
+    selectLabel.append(check,document.createTextNode('Select for bulk approval'));box.appendChild(selectLabel);
+  }
   const head=document.createElement('h4');head.textContent=learner.display_name||'Learner';box.appendChild(head);
   const id=document.createElement('p');id.style.wordBreak='break-all';id.textContent='Account ID: '+learner.id;box.appendChild(id);
   const status=document.createElement('p');status.textContent='Status: '+learner.approval_status;box.appendChild(status);
@@ -136,6 +145,7 @@ function render(){
   }
   box.appendChild(action);target.appendChild(box);
  }
+ updateBulk();
 }
 async function signOut(){
  const {error}=await db.auth.signOut();
@@ -187,6 +197,25 @@ $('admin-signout').addEventListener('click',signOut);
 $('admin-denied-out').addEventListener('click',signOut);
 $('admin-refresh').addEventListener('click',load);
 $('admin-filter').addEventListener('change',render);
+$('admin-select-verified').addEventListener('click',()=>{
+  state.selected=new Set(state.learners.filter(eligible).map(l=>l.id));
+  render();msg('Selected '+state.selected.size+' verified pending learner accounts.');
+});
+$('admin-clear-selection').addEventListener('click',()=>{state.selected.clear();render();});
+$('admin-approve-selected').addEventListener('click',async()=>{
+ const ids=Array.from(state.selected);
+ if(!ids.length)return;
+ if(ids.length>200){msg('Select up to 200 students at a time.',true);return;}
+ if(!ids.every(id=>state.learners.some(l=>l.id===id&&eligible(l)))){
+   msg('Some selected students are no longer eligible. Refresh records and check verified permission.',true);return;
+ }
+ if(!confirm('Approve '+ids.length+' learners with school-recorded guardian verification? This will be recorded in the approval audit log.'))return;
+ const button=$('admin-approve-selected');button.disabled=true;
+ const {data,error}=await db.rpc('tkz_bulk_approve_verified',{p_learner_ids:ids});
+ if(error){msg('Bulk approval failed. No students were approved by this action: '+error.message,true);button.disabled=false;return;}
+ await load();msg('Successfully approved '+data+' guardian-verified learners.'); 
+});
+
 db.auth.onAuthStateChange(event=>{
  if(event==='PASSWORD_RECOVERY'){
   state.recovering=true;
