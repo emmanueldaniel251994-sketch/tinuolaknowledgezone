@@ -139,3 +139,29 @@
 .tkz-result-correct{color:#087158!important}
 .tkz-result-incorrect{color:#8c522b!important}
 @media(max-width:780px){.tkz-glossary,.tkz-full-lessons{grid-template-columns:1fr}.tkz-code{font-size:.76rem;padding:13px}.tkz-glossary>div{padding:13px}}
+
+/* Learner portal embed: one app header, no overlapping mobile navigation. */
+html.tkz-embedded{scroll-padding-top:12px}
+html.tkz-embedded .tkz-studio-page .site-header,
+html.tkz-embedded .tkz-studio-page .studio-intro,
+html.tkz-embedded .tkz-studio-page .footer,
+html.tkz-embedded .tkz-studio-page .studio-small-card{display:none!important}
+html.tkz-embedded .tkz-studio-page .studio-layout{width:calc(100% - 28px);padding:18px 0 40px;gap:16px;grid-template-columns:minmax(0,1fr)}
+html.tkz-embedded .tkz-studio-page .studio-sidebar{position:static;min-width:0;display:block}
+html.tkz-embedded .tkz-studio-page .studio-side-card{padding:13px;border-radius:13px}
+html.tkz-embedded .tkz-studio-page .studio-course-list{display:flex;overflow-x:auto;gap:8px;padding-bottom:8px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+html.tkz-embedded .tkz-studio-page .studio-course{flex:0 0 176px;scroll-snap-align:start;padding:11px 9px;min-height:62px}
+html.tkz-embedded .tkz-studio-page .studio-side-label{margin-bottom:10px}
+html.tkz-embedded .tkz-studio-page .studio-alert{padding:12px 14px;margin-bottom:15px}
+html.tkz-embedded .tkz-studio-page .studio-overview{margin:16px 0 24px}
+html.tkz-embedded .tkz-studio-page .studio-lesson{scroll-margin-top:10px}
+@media(max-width:680px){
+ html.tkz-embedded .tkz-studio-page .studio-layout{width:calc(100% - 20px);padding-top:12px}
+ html.tkz-embedded .tkz-studio-page .studio-lesson{padding:15px;border-radius:12px}
+ html.tkz-embedded .tkz-studio-page .studio-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ html.tkz-embedded .tkz-studio-page .studio-stat{padding:12px}
+ html.tkz-embedded .tkz-studio-page .studio-stat strong{font-size:1.35rem}
+ html.tkz-embedded .tkz-studio-page .studio-heading{gap:9px}
+ html.tkz-embedded .tkz-studio-page .studio-weeks{grid-template-columns:1fr}
+ html.tkz-embedded .tkz-studio-page .tkz-glossary{grid-template-columns:1fr}
+}
