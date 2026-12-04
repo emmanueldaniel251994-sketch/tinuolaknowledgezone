@@ -33,7 +33,7 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
   const courses = window.TKZ_PORTAL_COURSES;
   const root = document.getElementById('portal-app');
   const loading = document.getElementById('portal-loading');
-  if (!root || !Array.isArray(courses) || courses.length !== 9 || !window.TKZ_MATERIALS || courses.some(c => !Array.isArray(window.TKZ_MATERIALS[c.id]) || window.TKZ_MATERIALS[c.id].length !== 12)) {
+  if (!root || !Array.isArray(courses) || courses.length !== 1 || !window.TKZ_MATERIALS || courses.some(c => !Array.isArray(window.TKZ_MATERIALS[c.id]) || window.TKZ_MATERIALS[c.id].length !== 12)) {
     if (loading) loading.textContent = 'The learning materials are temporarily unavailable. Please return later.';
     return;
   }
@@ -297,8 +297,8 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
     cloud.boot((remote,enrolled)=>{
       cloudEnrolled=new Set(enrolled);
       for(const [id,done] of Object.entries(remote))completed[id]=done;
-      syncNote('Signed in: enrolled-course progress is synced securely to your TKZ account. Other courses remain local until you enrol.');
+      syncNote('Your selected 12-week course is synced securely to your TKZ student account.');
       render();
-    }).catch(()=>syncNote('Account sync could not start. You can continue learning locally.',true));
+    }).catch(()=>syncNote('Account progress sync could not start. Please return to your dashboard and retry.',true));
   }
 })();
