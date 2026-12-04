@@ -2,8 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const conf=window.TKZ_ACCOUNT_CONFIG||{};
-const sections=['admin-locked','admin-signin','admin-denied','admin-dashboard'];
-const state={db:null,user:null,learners:[],enrollments:[],progress:[]};
+const sections=['admin-locked','admin-signin','admin-reset','admin-new-password','admin-denied','admin-dashboard'];
+const state={db:null,user:null,learners:[],enrollments:[],progress:[],recovering:false};
 const show=id=>sections.forEach(key=>$(key).hidden=key!==id);
 const msg=(text,error=false)=>{const p=$('admin-message');p.textContent=text||'';p.className='account-message'+(error?' is-error':'');};
 if(conf.adminEnabled!==true || !conf.url || !conf.publishableKey || !window.supabase?.createClient){
@@ -13,6 +13,7 @@ if(conf.adminEnabled!==true || !conf.url || !conf.publishableKey || !window.supa
 const db=window.supabase.createClient(conf.url,conf.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 state.db=db;
 async function load(){
+ if(state.recovering)return;
  msg('');
  const {data:auth,error:authError}=await db.auth.getUser();
  if(authError||!auth?.user){state.user=null;show('admin-signin');return;}
@@ -100,12 +101,42 @@ $('admin-login-form').addEventListener('submit',async e=>{
  if(error){msg('Login failed. Check your credentials or contact the authorised school administrator.',true);return;}
  await load();
 });
+$('admin-forgot-password').addEventListener('click',()=>{
+ msg('');show('admin-reset');
+});
+$('admin-back-login').addEventListener('click',()=>{msg('');show('admin-signin');});
+$('admin-reset-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const btn=e.target.querySelector('button');btn.disabled=true;
+ const email=String(new FormData(e.target).get('email')||'').trim();
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/admin.html'});
+  msg(error?'Password reset request could not be completed. Contact the TKZ school administrator.':'If this address belongs to an account, you will receive a password reset email.',!!error);
+ }catch(_){msg('Could not request a reset. Check your internet connection.',true);}
+ finally{btn.disabled=false;}
+});
+$('admin-new-password-form').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=e.target.querySelector('button');
+ const form=new FormData(e.target);const password=String(form.get('password')||'');
+ if(password.length<12||password!==String(form.get('confirm')||'')){
+  msg('Use at least 12 characters and enter the same password twice.',true);return;
+ }
+ btn.disabled=true;
+ const {error}=await db.auth.updateUser({password});
+ btn.disabled=false;
+ if(error){msg('Unable to save password. '+error.message,true);return;}
+ e.target.reset();state.recovering=false;
+ const {error:signOutError}=await db.auth.signOut();
+ if(signOutError){msg('Password saved. Please sign out and sign back in.',true);return;}
+ show('admin-signin');msg('Password saved. Sign in using your new password.');
+});
 $('admin-signout').addEventListener('click',signOut);
 $('admin-denied-out').addEventListener('click',signOut);
 $('admin-refresh').addEventListener('click',load);
 $('admin-filter').addEventListener('change',render);
 db.auth.onAuthStateChange(event=>{
- if(event==='SIGNED_OUT'){state.user=null;show('admin-signin');}
+ if(event==='PASSWORD_RECOVERY'){state.recovering=true;show('admin-new-password');msg('Choose a new password to finish account recovery.');}
+ if(event==='SIGNED_OUT'){state.user=null;state.recovering=false;show('admin-signin');}
 });
-load().catch(()=>{show('admin-signin');msg('Authentication could not be checked. Please retry.',true);});
+load().catch(()=>{if(!state.recovering){show('admin-signin');msg('Authentication could not be checked. Please retry.',true);}});
 })();
