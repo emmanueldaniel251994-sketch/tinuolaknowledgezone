@@ -9,7 +9,7 @@ const recoveryHash=new URLSearchParams(window.location.hash.replace(/^#/,''));
 // Supabase supports fragment-based recovery and code-based callbacks.
 const recoveryLink=recoveryParams.get('type')==='recovery'||recoveryHash.get('type')==='recovery'||recoveryParams.has('code');
 const recoveryError=recoveryParams.get('error_code')||recoveryHash.get('error_code');
-const state={db:null,user:null,learners:[],enrollments:[],progress:[],recovering:recoveryLink};
+const state={db:null,user:null,learners:[],enrollments:[],progress:[],verifications:[],recovering:recoveryLink};
 const show=id=>sections.forEach(key=>$(key).hidden=key!==id);
 const msg=(text,error=false)=>{const p=$('admin-message');p.textContent=text||'';p.className='account-message'+(error?' is-error':'');};
 if(conf.adminEnabled!==true || !conf.url || !conf.publishableKey || !window.supabase?.createClient){
@@ -30,18 +30,20 @@ async function load(){
    show('admin-denied');return;
  }
  show('admin-dashboard');
- const [profiles,enrollments,progress]=await Promise.all([
+ const [profiles,enrollments,progress,verifications]=await Promise.all([
   db.from('tkz_profiles').select('id,display_name,role,approval_status,guardian_approval_recorded,created_at').eq('role','learner').order('created_at',{ascending:false}),
   db.from('tkz_enrollments').select('user_id,course_id'),
-  db.from('tkz_progress').select('user_id,course_id,week_number,completed').eq('completed',true)
+  db.from('tkz_progress').select('user_id,course_id,week_number,completed').eq('completed',true),
+  db.from('tkz_guardian_verifications').select('learner_id,evidence_reference,verification_method,verified_by,verified_at')
  ]);
- if(profiles.error||enrollments.error||progress.error){
+ if(profiles.error||enrollments.error||progress.error||verifications.error){
   msg('Unable to load administrator data. Refresh and check your access.',true);
   return;
  }
  state.learners=profiles.data||[];
  state.enrollments=enrollments.data||[];
  state.progress=progress.data||[];
+ state.verifications=verifications.data||[];
  $('admin-total').textContent=state.learners.length;
  $('admin-pending').textContent=state.learners.filter(l=>l.approval_status==='pending').length;
  $('admin-enrollments').textContent=state.enrollments.length;
@@ -61,14 +63,58 @@ function render(){
   const head=document.createElement('h4');head.textContent=learner.display_name||'Learner';box.appendChild(head);
   const id=document.createElement('p');id.style.wordBreak='break-all';id.textContent='Account ID: '+learner.id;box.appendChild(id);
   const status=document.createElement('p');status.textContent='Status: '+learner.approval_status;box.appendChild(status);
-  const guardian=document.createElement('p');guardian.textContent='Guardian approval recorded: '+(learner.guardian_approval_recorded?'Yes':'Not yet');box.appendChild(guardian);
+  const verification=state.verifications.find(v=>v.learner_id===learner.id);
+  const guardian=document.createElement('p');
+  guardian.textContent='Guardian consent: '+(verification&&learner.guardian_approval_recorded?'Verified and recorded':'Verification required');
+  box.appendChild(guardian);
+  if(verification){
+    const evidence=document.createElement('p');
+    const when=new Date(verification.verified_at);
+    evidence.textContent='Verified: '+(Number.isNaN(when.getTime())?'date unavailable':when.toLocaleString())+' · Method: '+verification.verification_method.replace(/_/g,' ')+' · Evidence ref: '+verification.evidence_reference+' · Officer ID: '+verification.verified_by;
+    evidence.style.wordBreak='break-word';
+    box.appendChild(evidence);
+  }
   const counts=document.createElement('p');counts.textContent='Courses: '+state.enrollments.filter(e=>e.user_id===learner.id).length+
     ' · Completed weeks: '+state.progress.filter(p=>p.user_id===learner.id).length;box.appendChild(counts);
   const action=document.createElement('div');action.style.display='flex';action.style.gap='9px';action.style.flexWrap='wrap';
   let options=[];
   if(learner.approval_status==='pending'){
-    if(learner.guardian_approval_recorded)options.push(['Approve','approved']);
-    else {const explanation=document.createElement('p');explanation.textContent='Cannot approve until a school officer has recorded verified guardian permission in the protected database.';box.appendChild(explanation);}
+    if(verification && learner.guardian_approval_recorded)options.push(['Approve','approved']);
+    else {
+      const form=document.createElement('form');form.className='account-form';
+      form.style.margin='12px 0';form.style.gap='10px';
+      const intro=document.createElement('p');
+      intro.textContent='Guardian permission verification · Confirm that school-held consent evidence is genuine before recording this.';
+      form.appendChild(intro);
+      const methodLabel=document.createElement('label');methodLabel.textContent='How consent was verified';
+      const select=document.createElement('select');select.required=true;
+      select.style.cssText='width:100%;padding:12px;border:1px solid #b8ccd9;border-radius:9px;background:white';
+      const methods=[['','Select verification method'],['signed_form','Signed guardian form'],['verified_call','Verified call to guardian'],['verified_school_channel','Verified school communication'],['in_person','Verified in person']];
+      for(const [value,label] of methods){const option=document.createElement('option');option.value=value;option.textContent=label;select.appendChild(option);}
+      methodLabel.appendChild(select);form.appendChild(methodLabel);
+      const evidenceLabel=document.createElement('label');evidenceLabel.textContent='School evidence reference (not the document itself)';
+      const ref=document.createElement('input');ref.type='text';ref.required=true;ref.minLength=8;ref.maxLength=180;
+      ref.placeholder='e.g. TKZ-CONSENT-2026-001';ref.autocomplete='off';
+      evidenceLabel.appendChild(ref);form.appendChild(evidenceLabel);
+      const confirmLabel=document.createElement('label');confirmLabel.style.display='flex';confirmLabel.style.gap='9px';confirmLabel.style.alignItems='start';
+      const consentConfirmed=document.createElement('input');consentConfirmed.type='checkbox';consentConfirmed.required=true;
+      consentConfirmed.style.width='auto';consentConfirmed.style.marginTop='4px';
+      const confirmText=document.createElement('span');confirmText.textContent='I am an authorised school officer. I have personally checked this student’s guardian permission and its evidence is securely held by the school.';
+      confirmLabel.appendChild(consentConfirmed);confirmLabel.appendChild(confirmText);form.appendChild(confirmLabel);
+      const verifyButton=document.createElement('button');verifyButton.className='account-primary';verifyButton.type='submit';verifyButton.textContent='Record verified permission';form.appendChild(verifyButton);
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(!select.value||!ref.value.trim()||!consentConfirmed.checked)return;
+        if(!confirm('Record verified guardian permission for this specific learner? This action will be attributed to your administrator account.'))return;
+        verifyButton.disabled=true;
+        const {error}=await db.rpc('tkz_record_guardian_verification',{
+          p_learner_id:learner.id,p_evidence_reference:ref.value.trim(),p_verification_method:select.value
+        });
+        if(error){msg('Verification not saved: '+error.message,true);verifyButton.disabled=false;return;}
+        await load();msg('Guardian permission verification securely recorded. You can now approve the learner.');
+      });
+      box.appendChild(form);
+    }
     options.push(['Suspend','suspended']);
   }else if(learner.approval_status==='approved')options.push(['Suspend','suspended']);
   else options.push(['Reopen for review','pending']);
