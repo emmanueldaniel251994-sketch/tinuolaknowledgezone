@@ -29,6 +29,6 @@ COPY --from=curriculum /work/local-ai/curriculum.json /app/local-ai/curriculum.j
 COPY local-ai/deploy/run.sh /usr/local/bin/tambo-run
 RUN chmod 755 /usr/local/bin/tambo-run && chown -R tkz:tkz /app /opt/models
 USER tkz
-ENV PYTHONUNBUFFERED=1 TAMBO_WORKER_PORT=10000 TAMBO_DEPLOYED_HTTPS_INGRESS=confirmed LD_LIBRARY_PATH=/opt/llama/bin
+ENV PYTHONUNBUFFERED=1 TAMBO_WORKER_PORT=10000 TAMBO_DEPLOYED_HTTPS_INGRESS=confirmed LD_LIBRARY_PATH=/opt/llama/bin TAMBO_MODEL_TIMEOUT_SECONDS=40 TAMBO_QUEUE_WAIT_SECONDS=8 TAMBO_MAX_WAITING=2
 EXPOSE 10000
 CMD ["/usr/local/bin/tambo-run"]
