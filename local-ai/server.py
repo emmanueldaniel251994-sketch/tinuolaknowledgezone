@@ -36,7 +36,13 @@ def answer(question, course_id, week):
     lesson = course["weeks"][week - 1]
     # Trusted curriculum is exported by the repository script, never supplied by the browser.
     # Constrain course context to fit the modest Mac CPU and 4096-token window.
-    context = json.dumps({\n        "title": lesson.get("title", ""), "objective": lesson.get("objective", ""),\n        "notes": str(lesson.get("notes", ""))[:1400],\n        "workedExample": str(lesson.get("workedExample", ""))[:500],\n        "practice": str(lesson.get("practice", ""))[:450],\n        "glossary": lesson.get("glossary", [])[:5],\n    }, ensure_ascii=False)[:2600]
+    context = json.dumps({
+        "title": lesson.get("title", ""), "objective": lesson.get("objective", ""),
+        "notes": str(lesson.get("notes", ""))[:1400],
+        "workedExample": str(lesson.get("workedExample", ""))[:500],
+        "practice": str(lesson.get("practice", ""))[:450],
+        "glossary": lesson.get("glossary", [])[:5],
+    }, ensure_ascii=False)[:2600]
     system = (
         "You are Tambo Study Partner, a careful educational tutor for Nigerian JSS3–SS3 learners. "
         "Explain ideas clearly, define technical terms, give one simple worked example and one "
