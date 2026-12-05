@@ -20,6 +20,21 @@
 <div class="studio-section-heading"><div><p class="studio-kicker-dark">WEEK-BY-WEEK</p><h3>Course roadmap</h3></div><button class="studio-reset" id="portal-reset" type="button">Reset this course</button></div>
 <div id="portal-weeks" class="studio-weeks" aria-label="Course weeks"></div>
 <div id="portal-lesson" class="studio-lesson" tabindex="-1" aria-live="polite"></div>
+<section id="tambo-study-partner" class="tambo-partner" aria-labelledby="tambo-title">
+<div class="tambo-head"><div class="tambo-avatar" aria-hidden="true">T</div><div><p class="studio-kicker-dark">YOUR AI LEARNING COMPANION</p><h3 id="tambo-title">Tambo Study Partner</h3><p id="tambo-lesson-label">Getting your lesson ready…</p></div></div>
+<p class="tambo-intro">Ask questions about your course, understand difficult topics, get practical study guidance, and discover which tools you need. I can make mistakes, so verify important answers with your instructor.</p>
+<div class="tambo-actions" aria-label="Suggested questions">
+<button type="button" data-tambo-ask="Explain this week's lesson in simple words with one practical example.">Explain my lesson</button>
+<button type="button" data-tambo-ask="Create a simple study plan for this week, broken into manageable steps.">Plan my study</button>
+<button type="button" data-tambo-ask="What tools do I need for this course and this week's practical work? Distinguish required and optional tools.">Tools I need</button>
+<button type="button" data-tambo-ask="Guide me through a practice exercise related to this week's topic without simply giving the full answer.">Help me practise</button>
+</div>
+<details class="tambo-tools"><summary>Suggested tools for my chosen course</summary><ul id="tambo-tools"></ul><p>These are general starting suggestions; follow your instructor's approved setup requirements.</p></details>
+<div class="tambo-chat" id="tambo-chat" role="log" aria-label="Tambo Study Partner conversation" aria-live="polite" aria-relevant="additions text"></div>
+<form class="tambo-form" id="tambo-form"><label for="tambo-question">Ask Tambo Study Partner</label><textarea id="tambo-question" rows="2" maxlength="900" required placeholder="What don't you understand about this week's lesson?"></textarea><div class="tambo-form-actions"><span id="tambo-status" role="status" aria-live="polite">AI answers require school activation. Lesson resources are available now.</span><button type="submit" id="tambo-send" class="studio-action">Ask Tambo →</button></div></form>
+<div class="tambo-foot"><span>For TKZ lessons only · 30 AI questions/day when activated</span><button type="button" id="tambo-reset" class="studio-action-secondary">Clear this conversation</button></div>
+<p class="tambo-privacy">Do not enter passwords, contact details, addresses or sensitive personal information. Questions are sent to an AI service for processing when activated; chat history is not saved in the TKZ database. For personal or urgent concerns, talk to a trusted school officer.</p>
+</section>
 <div class="studio-capstone"><span>THE FINAL CHALLENGE</span><h3>Put your knowledge into practice</h3><p id="portal-capstone"></p><p>Build a simple prototype, document the steps you followed, and explain what you would improve.</p></div>
 </div></section></div></main>
 <footer class="footer"><div class="wrap footer-top"><a class="brand" href="/index.html#home"><span class="brand-mark">TKZ</span><span class="brand-name">TINUOLA <b>KNOWLEDGE ZONE</b></span></a><p>Discover Knowledge. Develop Skills. Build the Future.</p><div><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div></div><div class="wrap footer-bottom"><span>© <span id="year"></span> Tinuola Knowledge Zone.</span><span>An initiative of Tinuola International School.</span></div></footer></body></html>
