@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Static defensive checks for the undeployed Supabase gateway.
+// Static defensive checks for the deployed, deliberately disabled Supabase gateway.
 // These do NOT replace security audit or end-to-end authentication tests.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -19,6 +19,8 @@ for(const keyword of [
  'TAMBO_INFERENCE_TOKEN',
  'TAMBO_INFERENCE_URL',
  'TAMBO_INFERENCE_HOST',
+ 'TAMBO_STUDENT_AI_ENABLED',
+ 'Deno.env.get("TAMBO_STUDENT_AI_ENABLED")!=="true"',
  'endpoint.hostname!==trustedHost',
  'endpoint.port!==""',
  'Student usage reservation is temporarily unavailable',
