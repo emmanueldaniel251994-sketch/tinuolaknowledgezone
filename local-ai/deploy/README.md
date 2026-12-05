@@ -91,3 +91,11 @@ The deployed (but not student-activated) Supabase gateway uses a **55-second** f
 When a queue is already full or a request cannot acquire the model lock within eight seconds, the worker responds HTTP **429**, rather than accepting an unbounded wait. The gateway should refund such unsuccessful reservations, provided its reservation/finalization migration has been correctly deployed and tested. A model response after the gateway timeout is still a scenario to evaluate in production.
 
 The three-request CI test has been updated to accept both completed answers (200) and deliberate, bounded overload responses (429) while requiring at least one real answer. This is **fail-fast behavior**, not proof that the system can answer three, let alone fifty, simultaneous questions.
+
+## CI performance report artifact
+
+GitHub Actions now writes a disposable `tambo-inference-benchmark` JSON artifact for each full model run. It records only synthetic request outcomes, HTTP status codes, response lengths and timings — **not** answer text, student information, access tokens, or production credentials. Artifacts are retained for 14 days.
+
+The first measured run with the eight-second queue deadline answered **one of three** simultaneous synthetic questions (26.9 seconds), returning HTTP 429 for the other two after ~8 seconds. This **is not 50-learner readiness**. A future deployment host must be tested with the same prompts and representative classroom workloads, and rejected requests must be explained to students and refunded by the gateway.
+
+The Docker image still needs a dedicated inference host, private TLS ingress, JWT/guardian/enrollment end-to-end checks, an applied and verified quota migration, and teacher sign-off before activating student traffic.
