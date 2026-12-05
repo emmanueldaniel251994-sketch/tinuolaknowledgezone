@@ -2,6 +2,7 @@
 // Requires HTTPS inference host, exact hostname allowlist, quota RPCs and server-only secrets.
 // No raw provider keys or shared tokens should appear in the browser or GitHub.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+import { studentAIEnabled, trustedInferenceEndpoint, quotaErrorResponse } from "./policy.ts";
 
 const ORIGIN = "https://tinuolaknowledge.vercel.app";
 const cors = {
@@ -60,24 +61,15 @@ Deno.serve(async req => {
     return reply({error:"You must enroll in this TKZ course before asking Tambo"},403);
   // Deliberate manual release gate: secrets alone must never activate access.
   // An explicit server-side switch is required after production security review.
-  if(Deno.env.get("TAMBO_STUDENT_AI_ENABLED")!=="true")
+  if(!studentAIEnabled(Deno.env.get("TAMBO_STUDENT_AI_ENABLED")))
     return reply({error:"School-hosted tutor is not yet activated"},503);
   const assigned=enrollment.course_id;
   const target=Deno.env.get("TAMBO_INFERENCE_URL");
   const trustedHost=Deno.env.get("TAMBO_INFERENCE_HOST");
   const shared=Deno.env.get("TAMBO_INFERENCE_TOKEN");
   if(!target||!trustedHost||!shared||shared.length<32) return reply({error:"School-hosted tutor is not yet activated"},503);
-  let endpoint:URL;
-  try{
-    endpoint=new URL(target);
-    if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||
-       endpoint.pathname!=="/infer"||endpoint.port!==""||!endpoint.hostname||
-       !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(trustedHost)||endpoint.hostname!==trustedHost||
-       endpoint.hostname==="localhost"||
-       endpoint.hostname.endsWith(".localhost")||endpoint.hostname.endsWith(".local")||
-       endpoint.hostname==="127.0.0.1"||endpoint.hostname==="0.0.0.0")
-      throw Error("Invalid endpoint");
-  }catch{return reply({error:"School inference configuration requires review"},503);}
+  const endpoint=trustedInferenceEndpoint(target,trustedHost);
+  if(!endpoint) return reply({error:"School inference configuration requires review"},503);
   // Reserve an attempt. Server-only finalization refunds worker errors/busy.
   // These RPCs must first be installed and security-audited in staging.
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -89,12 +81,8 @@ Deno.serve(async req => {
     "tkz_tutor_reserve_quota",{p_course_id:assigned}
   );
   if(reserveErr || typeof reservation!=="string"){
-    const msg=reserveErr?.message||"";
-    if(msg.includes("Daily Tambo Study Partner limit"))
-      return reply({error:"Daily TKZ question limit reached"},429);
-    if(msg.includes("Tutor access denied"))
-      return reply({error:"Course permission has changed. Please contact your instructor."},403);
-    return reply({error:"Student usage reservation is temporarily unavailable"},503);
+    const response=quotaErrorResponse(reserveErr?.message);
+    return reply({error:response.error},response.status);
   }
 
   let succeeded=false;
