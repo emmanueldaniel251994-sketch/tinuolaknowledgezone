@@ -36,10 +36,17 @@ Deno.serve(async req => {
   if(pe || p?.role!=="learner" || p.approval_status!=="approved" || p.guardian_approval_recorded!==true)
     return reply({error:"Approved learner and guardian permission required"},403);
   let input:Record<string,unknown>;
-  try{input=await req.json();}catch{return reply({error:"Invalid JSON"},400);}
+  try {
+    const raw = await req.text();
+    if(raw.length > 10000) return reply({error:"Request is too large"},413);
+    const parsed:unknown=JSON.parse(raw);
+    if(!parsed || typeof parsed!=="object" || Array.isArray(parsed))
+      return reply({error:"Expected a JSON object"},400);
+    input=parsed as Record<string,unknown>;
+  } catch {return reply({error:"Invalid JSON"},400);}
   const question=clean(input.question,901);
-  const week=Number(input.week);
-  if(question.length<2||question.length>900||!Number.isInteger(week)||week<1||week>12)
+  const week=input.week;
+  if(question.length<2||question.length>900||typeof week!=="number"||!Number.isInteger(week)||week<1||week>12)
     return reply({error:"Provide a question (2–900 characters) and week 1–12"},400);
   // Course choice is NEVER trusted from client. Retrieve the sole allowed enrollment.
   const {data:rows,error:ee}=await db.from("tkz_enrollments").select("course_id").eq("user_id",auth.user.id).limit(2);
@@ -47,11 +54,11 @@ Deno.serve(async req => {
   const assigned=rows[0].course_id;
   if(typeof assigned!=="string"||!/^[a-z][a-z0-9-]{2,79}$/.test(assigned))
     return reply({error:"Invalid assigned learning path"},403);
-  if(input.courseId && input.courseId!==assigned)
+  if(input.courseId!==undefined && input.courseId!==assigned)
     return reply({error:"Questions must match your enrolled course"},403);
   const target=Deno.env.get("TAMBO_INFERENCE_URL");
   const shared=Deno.env.get("TAMBO_INFERENCE_TOKEN");
-  if(!target||!shared) return reply({error:"School-hosted tutor is not yet activated"},503);
+  if(!target||!shared||shared.length<32) return reply({error:"School-hosted tutor is not yet activated"},503);
   let endpoint:URL;
   try{
     endpoint=new URL(target);
