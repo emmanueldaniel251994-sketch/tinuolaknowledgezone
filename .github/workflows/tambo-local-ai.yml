@@ -57,3 +57,36 @@ jobs:
         run: |
           python local-ai/capacity_plan.py --students 50 --questions 3 --window-minutes 30
           python local-ai/capacity_plan.py --students 100 --questions 3 --window-minutes 30
+
+  quota-postgres:
+    name: Quota reservation/refund integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: tambo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tambo_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: test-only-password
+      PGDATABASE: tambo_ci
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Prepare synthetic auth schema and learner fixtures
+        run: psql -v ON_ERROR_STOP=1 -f local-ai/sql-test-setup.sql
+      - name: Apply draft quota migration only to CI database
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261205_tambo_inference_reservations.sql
+      - name: Verify quota and refund logic with synthetic users
+        run: psql -v ON_ERROR_STOP=1 -f local-ai/sql-test-quota.sql
