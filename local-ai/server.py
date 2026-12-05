@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tambo Study Partner local pilot. Binds to loopback ONLY; not a public student API."""
+"""Tambo Study Partner local pilot backed by llama.cpp. Local-only, not a public student API."""
 import json
 import os
 import re
@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parent
 CURRICULUM = ROOT / "curriculum.json"
 HOST = "127.0.0.1"  # Intentionally not 0.0.0.0. No CORS.
 PORT = int(os.environ.get("TAMBO_PORT", "8765"))
-MODEL = os.environ.get("TAMBO_MODEL", "qwen3:1.7b")
-OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
+MODEL = os.environ.get("TAMBO_MODEL", "Qwen3-0.6B-Q4_K_M")
+LLAMA_URL = "http://127.0.0.1:8080/v1/chat/completions"
 MAX_BODY = 8192
 
 def load_lessons():
@@ -48,23 +48,23 @@ def answer(question, course_id, week):
         + "\nAPPROVED LEARNING MATERIAL: " + context
     )
     payload = {
-        "model": MODEL, "stream": False, "think": False,
-        "options": {"num_predict": 450, "num_ctx": 4096, "temperature": 0.3},
+        "model": MODEL, "stream": False, "max_tokens": 350,
+        "temperature": 0.3,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": question.strip()},
         ],
     }
     request = urllib.request.Request(
-        OLLAMA_URL, data=json.dumps(payload).encode("utf-8"),
+        LLAMA_URL, data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json"}, method="POST"
     )
     try:
-        with urllib.request.urlopen(request, timeout=100) as response:
+        with urllib.request.urlopen(request, timeout=120) as response:
             result = json.load(response)
     except urllib.error.URLError as exc:
-        raise RuntimeError("Ollama is unavailable. Start Ollama and download " + MODEL) from exc
-    text = result.get("message", {}).get("content", "").strip()
+        raise RuntimeError("Local llama-server is unavailable. Start llama-server on 127.0.0.1:8080 first.") from exc
+    text = (result.get("choices") or [{}])[0].get("message", {}).get("content", "").strip()
     if not text:
         raise RuntimeError("The local model returned an empty answer.")
     return text[:5000]
