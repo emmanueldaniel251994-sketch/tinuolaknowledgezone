@@ -188,6 +188,26 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
   }
   function renderLesson() {
     const current = selected.weeks[selectedWeek];
+    const libraryForTutor=selected.id==='coding-software-development' ?
+      window.TKZ_PYTHON_EXTENDED : window.TKZ_EXTENDED_COURSES?.[selected.id];
+    const detailed=libraryForTutor?.[selectedWeek+1];
+    const basic=window.TKZ_MATERIALS?.[selected.id]?.[selectedWeek]||{};
+    const textValue=v=>Array.isArray(v)?v.map(textValue).join('\n'):typeof v==='string'?v:
+      (v && typeof v==='object')?Object.entries(v).filter(([key])=>!['teacherTips','teacher','answer','feedback'].includes(key)).map(([key,value])=>key+': '+textValue(value)).join('\n'):'';
+    const material=[
+      'Course: '+selected.name,'Week '+(selectedWeek+1)+': '+current.title,
+      'Objective: '+(current.detail||''),
+      'Lesson: '+textValue(detailed?.lesson||detailed?.deep||basic.notes||''),
+      'Definitions: '+textValue(detailed?.glossary||detailed?.terms||''),
+      'Example: '+textValue(detailed?.worked||detailed?.demo||basic.example||''),
+      'Practical: '+textValue(detailed?.practical||detailed?.lab||basic.practice||''),
+      'Assignment: '+textValue(detailed?.assignment||basic.assignment||'')
+    ].join('\n').slice(0,6800);
+    window.TKZ_STUDY_CONTEXT={
+      courseId:selected.id,courseName:selected.name,week:selectedWeek+1,
+      lessonTitle:current.title,lessonContext:material
+    };
+    window.dispatchEvent(new Event('tkz:lesson-changed'));
     const library = selected.id === 'coding-software-development' ? window.TKZ_PYTHON_EXTENDED : (window.TKZ_EXTENDED_COURSES && window.TKZ_EXTENDED_COURSES[selected.id]);
     const extended = library && library[selectedWeek+1];
     if (extended) { renderExtendedLesson(current, extended, getDone(selected.id).includes(selectedWeek), selectedWeek+1); return; }
