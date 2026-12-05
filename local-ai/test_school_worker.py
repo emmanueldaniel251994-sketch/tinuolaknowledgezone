@@ -94,6 +94,13 @@ class WorkerTests(unittest.TestCase):
         status,res=self.query(self.valid,self.secret)
         self.assertEqual(status,200)
         self.assertEqual(res["answer"],"Mock educational answer")
+    def test_queue_timeout_returns_refundable_busy_response(self):
+        with mock.patch.object(self.worker,"model_lock") as lock:
+            lock.acquire.return_value=False
+            status,_=self.query(self.valid,self.secret)
+            self.assertEqual(status,429)
+            lock.acquire.assert_called_once_with(timeout=self.worker.MAX_QUEUE_WAIT)
+
     def test_full_queue(self):
         slots=self.worker.slots
         count=1+self.worker.MAX_WAITING
