@@ -135,6 +135,10 @@ jobs:
             -H 'Content-Type: application/json' \
             -d '{"courseId":"coding-software-development","week":1,"question":"Explain programs."}')
           test "$code" = "401"
+      - name: Request an actual curriculum answer from protected model
+        env:
+          TAMBO_INFERENCE_TOKEN: ci-testing-token-very-long-and-not-production-abcdef
+        run: python3 local-ai/deploy/smoke_inference.py
       - name: Show container logs if a check fails
         if: failure()
         run: docker logs --tail 100 tambo-ci || true
