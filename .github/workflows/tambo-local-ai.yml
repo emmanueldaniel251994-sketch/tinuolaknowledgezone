@@ -139,6 +139,10 @@ jobs:
         env:
           TAMBO_INFERENCE_TOKEN: ci-testing-token-very-long-and-not-production-abcdef
         run: python3 local-ai/deploy/smoke_inference.py
+      - name: Probe three concurrent school questions using real model
+        env:
+          TAMBO_INFERENCE_TOKEN: ci-testing-token-very-long-and-not-production-abcdef
+        run: python3 local-ai/deploy/probe_concurrency.py
       - name: Show container logs if a check fails
         if: failure()
         run: docker logs --tail 100 tambo-ci || true
