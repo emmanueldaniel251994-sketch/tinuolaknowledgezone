@@ -130,6 +130,7 @@ jobs:
           done
           if [ "$ready" -ne 1 ]; then docker logs tambo-ci; exit 1; fi
           grep -q worker-online /tmp/tambo-health
+          curl --fail --silent --max-time 5 http://127.0.0.1:10000/ready | grep -q model-ready
           code=$(curl -s -o /tmp/tambo-denied -w '%{http_code}' \
             -X POST http://127.0.0.1:10000/infer \
             -H 'Content-Type: application/json' \
