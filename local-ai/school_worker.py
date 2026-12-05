@@ -21,6 +21,9 @@ TOKEN=os.environ.get("TAMBO_INFERENCE_TOKEN","")
 if len(TOKEN)<32:
     raise SystemExit("TAMBO_INFERENCE_TOKEN must be a strong random secret of at least 32 characters")
 MAX_BODY=2048
+MAX_QUEUE_WAIT=int(os.environ.get("TAMBO_QUEUE_WAIT_SECONDS","8"))
+if not 1 <= MAX_QUEUE_WAIT <= 50:
+    raise SystemExit("TAMBO_QUEUE_WAIT_SECONDS must be between 1 and 50")
 MAX_WAITING=int(os.environ.get("TAMBO_MAX_WAITING","8"))
 if not 1 <= MAX_WAITING <= 30:
     raise SystemExit("TAMBO_MAX_WAITING must be between 1 and 30")
@@ -68,7 +71,7 @@ class Handler(BaseHTTPRequestHandler):
         if not slots.acquire(blocking=False):
             return self.respond(429,{"error":"Inference queue is full"})
         try:
-            if not model_lock.acquire(timeout=50):
+            if not model_lock.acquire(timeout=MAX_QUEUE_WAIT):
                 return self.respond(429,{"error":"Inference wait exceeded"})
             try:
                 response,truncated=answer(question,course,week)
