@@ -162,3 +162,21 @@ The worker will listen only on `127.0.0.1:8766`. It is separate from the instruc
 5. Only after these checks, deploy the separate Edge Function and update the portal client to call it, with rollback to the currently working portal code.
 
 **Initial goal:** 50 enrolled learners; **future goal:** over 100. Enrollment capacity and concurrent inference throughput are different metrics. No claim of 50 simultaneous sessions is made for this scaffold.
+
+## New: model capacity estimator (development planning only)
+
+Run locally:
+
+```bash
+cd ~/TKZ-AI/tinuolaknowledgezone
+git pull
+python3 -m unittest discover -s local-ai -p 'test_*.py' -v
+python3 local-ai/capacity_plan.py --students 50 --questions 3 --window-minutes 30
+python3 local-ai/capacity_plan.py --students 100 --questions 3 --window-minutes 30
+```
+
+The script provides demand calculations and an **illustrative** number of equivalent serial model workers needed for the average arrival rate. The default 24.1 tokens/second comes from the old Mac's very short standalone CLI benchmark; the default three-second prompt processing cost is an **assumption**, not a measurement. Do not purchase server hardware or commit to service levels using these values. Gather accurate metrics with the real TKZ lesson context first, then rerun with those inputs.
+
+**Gateway safety update:** the prepared, still-undeployed `tambo-school-gateway` now verifies incoming JSON size and shape, requires a numeric week, and ensures the worker secret is sufficiently long. The school worker and gateway continue to be development-only.
+
+**Before 50 students:** assess teaching quality on all nine subjects, obtain an appropriate production inference host, install a private HTTPS gateway with strict authentication and course enforcement, implement fair queuing and non-wasteful usage accounting, then load-test and monitor it. The live learner site is unchanged.
