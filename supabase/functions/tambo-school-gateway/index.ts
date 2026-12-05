@@ -58,6 +58,10 @@ Deno.serve(async req => {
     .eq("course_id",selected).maybeSingle();
   if(ee||!enrollment)
     return reply({error:"You must enroll in this TKZ course before asking Tambo"},403);
+  // Deliberate manual release gate: secrets alone must never activate access.
+  // An explicit server-side switch is required after production security review.
+  if(Deno.env.get("TAMBO_STUDENT_AI_ENABLED")!=="true")
+    return reply({error:"School-hosted tutor is not yet activated"},503);
   const assigned=enrollment.course_id;
   const target=Deno.env.get("TAMBO_INFERENCE_URL");
   const trustedHost=Deno.env.get("TAMBO_INFERENCE_HOST");
