@@ -14,6 +14,9 @@ HOST = "127.0.0.1"  # Intentionally not 0.0.0.0. No CORS.
 PORT = int(os.environ.get("TAMBO_PORT", "8765"))
 MODEL = os.environ.get("TAMBO_MODEL", "Qwen3-0.6B-Q4_K_M")
 LLAMA_URL = "http://127.0.0.1:8080/v1/chat/completions"
+MODEL_REQUEST_TIMEOUT = int(os.environ.get("TAMBO_MODEL_TIMEOUT_SECONDS", "120"))
+if not 5 <= MODEL_REQUEST_TIMEOUT <= 120:
+    raise RuntimeError("TAMBO_MODEL_TIMEOUT_SECONDS must be between 5 and 120")
 MAX_BODY = 8192
 INFERENCE_LOCK = threading.BoundedSemaphore(value=1)
 MAX_OUTPUT_TOKENS = 650
@@ -69,7 +72,7 @@ def answer(question, course_id, week):
         headers={"Content-Type": "application/json"}, method="POST"
     )
     try:
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with urllib.request.urlopen(request, timeout=MODEL_REQUEST_TIMEOUT) as response:
             result = json.load(response)
     except urllib.error.URLError as exc:
         raise RuntimeError("Local llama-server is unavailable. Start llama-server on 127.0.0.1:8080 first.") from exc
