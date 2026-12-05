@@ -108,8 +108,18 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Build Tambo AI image without publishing it
-        run: docker build -f local-ai/deploy/Dockerfile -t tambo-inference:ci .
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build Tambo AI image with reusable layer cache
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: local-ai/deploy/Dockerfile
+          tags: tambo-inference:ci
+          push: false
+          load: true
+          cache-from: type=gha,scope=tambo-inference
+          cache-to: type=gha,mode=max,scope=tambo-inference
       - name: Start local-only container with synthetic secret
         run: |
           docker run -d --name tambo-ci -p 127.0.0.1:10000:10000 \
