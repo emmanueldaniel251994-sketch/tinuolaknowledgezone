@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ ${#TAMBO_INFERENCE_TOKEN} -lt 32 ]]; then
+TOKEN="${TAMBO_INFERENCE_TOKEN:-}"
+if [[ ${#TOKEN} -lt 32 ]]; then
   echo "TAMBO_INFERENCE_TOKEN must contain at least 32 random characters" >&2
   exit 1
 fi
@@ -27,12 +28,12 @@ for _ in $(seq 1 120); do
     echo "llama-server exited before readiness" >&2
     exit 1
   fi
-  if curl --silent --fail --max-time 2 http://127.0.0.1:8080/health | grep -q '"status":"ok"'; then
+  if curl --silent --fail --max-time 2 http://127.0.0.1:8080/health | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
     break
   fi
   sleep 1
 done
-if ! curl --silent --fail --max-time 2 http://127.0.0.1:8080/health | grep -q '"status":"ok"'; then
+if ! curl --silent --fail --max-time 2 http://127.0.0.1:8080/health | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
   echo "llama-server did not become ready" >&2
   exit 1
 fi
