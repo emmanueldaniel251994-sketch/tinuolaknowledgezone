@@ -48,14 +48,17 @@ Deno.serve(async req => {
   const week=input.week;
   if(question.length<2||question.length>900||typeof week!=="number"||!Number.isInteger(week)||week<1||week>12)
     return reply({error:"Provide a question (2–900 characters) and week 1–12"},400);
-  // Course choice is NEVER trusted from client. Retrieve the sole allowed enrollment.
-  const {data:rows,error:ee}=await db.from("tkz_enrollments").select("course_id").eq("user_id",auth.user.id).limit(2);
-  if(ee||!rows||rows.length!==1) return reply({error:"Exactly one assigned course is required"},403);
-  const assigned=rows[0].course_id;
-  if(typeof assigned!=="string"||!/^[a-z][a-z0-9-]{2,79}$/.test(assigned))
-    return reply({error:"Invalid assigned learning path"},403);
-  if(input.courseId!==undefined && input.courseId!==assigned)
-    return reply({error:"Questions must match your enrolled course"},403);
+  // Students may have more than one self-enrolled TKZ course. Never accept a
+  // course solely because the browser supplies it: verify their enrollment.
+  const selected=clean(input.courseId,80);
+  if(!/^[a-z][a-z0-9-]{2,79}$/.test(selected))
+    return reply({error:"Select a valid enrolled TKZ course"},400);
+  const {data:enrollment,error:ee}=await db.from("tkz_enrollments")
+    .select("course_id").eq("user_id",auth.user.id)
+    .eq("course_id",selected).maybeSingle();
+  if(ee||!enrollment)
+    return reply({error:"You must enroll in this TKZ course before asking Tambo"},403);
+  const assigned=enrollment.course_id;
   const target=Deno.env.get("TAMBO_INFERENCE_URL");
   const shared=Deno.env.get("TAMBO_INFERENCE_TOKEN");
   if(!target||!shared||shared.length<32) return reply({error:"School-hosted tutor is not yet activated"},503);
