@@ -9,6 +9,8 @@ import hmac
 import json
 import os
 import threading
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server import answer, LESSONS
@@ -83,6 +85,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=="/health":
             return self.respond(200,{"status":"worker-online","courses":len(LESSONS)})
+        if self.path=="/ready":
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=2) as result:
+                    model=json.load(result)
+                if model.get("status")=="ok":
+                    return self.respond(200,{"status":"model-ready","courses":len(LESSONS)})
+            except (OSError, ValueError, urllib.error.URLError, TimeoutError):
+                pass
+            return self.respond(503,{"status":"model-not-ready"})
         return self.respond(404,{"error":"Not found"})
 
     def log_message(self,fmt,*args):
