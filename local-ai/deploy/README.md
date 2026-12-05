@@ -83,3 +83,11 @@ python3 local-ai/deployment_capacity_gate.py --students 50 --questions 3 --windo
 ```
 
 The model-backed deployment is **not ready for a 50-person simultaneous classroom session**. Smaller teacher-supervised/staggered pilots can be considered after TLS, authentic student access, guardian consent, quota setup and teacher safety review are completed. Production capacity must be measured on the actual host before the portal is connected. The CI deployment gate is informational; it does not grant permission to deploy.
+
+## Inference latency budget and overload handling — December 5, 2026
+
+The deployed (but not student-activated) Supabase gateway uses a **55-second** fetch abort timeout. This Docker image now defaults to **40 seconds** maximum llama.cpp request time, **8 seconds** maximum queue wait and **2 waiting requests plus one active**. Combined queue and model deadlines nominally fit inside the outer gateway budget, leaving roughly 7 seconds for request overhead; real network and cold-start variation require staging tests.
+
+When a queue is already full or a request cannot acquire the model lock within eight seconds, the worker responds HTTP **429**, rather than accepting an unbounded wait. The gateway should refund such unsuccessful reservations, provided its reservation/finalization migration has been correctly deployed and tested. A model response after the gateway timeout is still a scenario to evaluate in production.
+
+The three-request CI test has been updated to accept both completed answers (200) and deliberate, bounded overload responses (429) while requiring at least one real answer. This is **fail-fast behavior**, not proof that the system can answer three, let alone fifty, simultaneous questions.
