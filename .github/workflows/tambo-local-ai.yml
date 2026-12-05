@@ -1,0 +1,53 @@
+name: Tambo local AI checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'local-ai/**'
+      - 'assets/js/learning-catalog.js'
+      - 'assets/js/data-levels.js'
+      - '.github/workflows/tambo-local-ai.yml'
+  pull_request:
+    paths:
+      - 'local-ai/**'
+      - 'assets/js/learning-catalog.js'
+      - 'assets/js/data-levels.js'
+      - '.github/workflows/tambo-local-ai.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Curriculum and local server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - name: Validate JavaScript source
+        run: |
+          node --check local-ai/sync-curriculum.mjs
+          node --check local-ai/test_curriculum.mjs
+          node --check local-ai/app.js
+      - name: Export only student-facing learning notes
+        run: |
+          node local-ai/sync-curriculum.mjs
+          node local-ai/test_curriculum.mjs
+      - name: Compile Python files
+        run: python -m compileall -q local-ai/
+      - name: Run local tutor and worker unit tests
+        run: python -m unittest discover -s local-ai -p 'test_*.py' -v
+      - name: Show illustrative capacity calculation
+        run: |
+          python local-ai/capacity_plan.py --students 50 --questions 3 --window-minutes 30
+          python local-ai/capacity_plan.py --students 100 --questions 3 --window-minutes 30
