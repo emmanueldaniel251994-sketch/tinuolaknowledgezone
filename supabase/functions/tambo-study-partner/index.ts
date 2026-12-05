@@ -89,10 +89,36 @@ Deno.serve(async (req: Request) => {
       signal: AbortSignal.timeout(30000),
     });
     if (!response.ok) {
-      // Do not surface provider error bodies or tokens to learners.
-      return json({ error: response.status === 429 ?
-        "The AI provider is busy. Please try later." :
-        "The AI service cannot answer right now. Please try again later." }, 502);
+      // Inspect only the provider's machine-readable error code. Never send raw
+      // provider bodies, prompts, bearer tokens, or student messages to logs.
+      let code = "";
+      let type = "";
+      try {
+        const payload = await response.json();
+        code = typeof payload?.error?.code === "string" ? payload.error.code : "";
+        type = typeof payload?.error?.type === "string" ? payload.error.type : "";
+      } catch { /* intentionally ignore unstructured provider errors */ }
+      const billingCodes = new Set([
+        "insufficient_quota", "credit_balance_exhausted", "billing_hard_limit_reached",
+        "usage_limit_reached", "organization_usage_limit_exceeded",
+        "organization_balance_exhausted"
+      ]);
+      const billingIssue = billingCodes.has(code) || billingCodes.has(type);
+      const safeCode = /^[a-z_]{2,90}$/.test(code) ? code : "unclassified";
+      console.warn("Tambo tutor provider failure", { status: response.status, code: safeCode });
+      if (response.status === 429 && billingIssue) {
+        return json({ error: "Tambo Study Partner's AI credits or spending allowance have been reached. Please ask TKZ administration to check OpenAI API billing and usage limits." }, 503);
+      }
+      if (response.status === 429) {
+        return json({ error: "Tambo Study Partner is temporarily rate-limited by the AI provider. Please try again later." }, 503);
+      }
+      if (response.status === 401 || response.status === 403) {
+        return json({ error: "The AI provider rejected the configured API key or its permissions. Please contact TKZ administration." }, 503);
+      }
+      if (response.status === 400 || response.status === 404) {
+        return json({ error: "The AI model or request settings need administrator review. Please contact TKZ administration." }, 503);
+      }
+      return json({ error: "The AI service is temporarily unavailable. Please try again later." }, 503);
     }
     const result = await response.json();
     const answer = (result.output || []).flatMap((item: any) => item.type === "message" ?
