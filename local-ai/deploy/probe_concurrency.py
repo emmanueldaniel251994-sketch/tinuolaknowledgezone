@@ -8,6 +8,8 @@ Not a 50-student load test and not a hosting capacity estimate.
 import concurrent.futures
 import json
 import os
+from datetime import datetime, timezone
+from pathlib import Path
 import statistics
 import time
 import urllib.error
@@ -51,6 +53,25 @@ def main():
         print("Request %d: HTTP %d, %.1fs, %d answer characters" %
               (index,status,seconds,length))
     print("All requests completed in %.1fs" % elapsed)
+    report = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "scope": "github-ci-synthetic-three-request-probe",
+        "environment": "ephemeral-cpu-ci-runner-not-production",
+        "submitted": len(results),
+        "answered": sum(status == 200 and length >= 15 for _, status, _, length in results),
+        "busy": sum(status == 429 for _, status, _, _ in results),
+        "errors": sum(status not in (200, 429) for _, status, _, _ in results),
+        "wall_seconds": round(elapsed, 2),
+        "request_results": [
+            {"request_number": index, "status": status,
+             "duration_seconds": round(seconds, 2),
+             "answer_characters": length}
+            for index, status, seconds, length in results
+        ],
+    }
+    report_file = Path(os.environ.get("TAMBO_BENCHMARK_REPORT", "/tmp/tambo-benchmark-report.json"))
+    report_file.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    print("Synthetic performance report saved to", report_file)
     if any(status not in (200,429) for _,status,_,_ in results):
         raise SystemExit("FAIL: Unexpected service error under bounded concurrency")
     answered=sum(status==200 and length>=15 for _,status,_,length in results)
