@@ -1,0 +1,88 @@
+// Tambo Study Partner — planned secure gateway for school-hosted inference.
+// NOT deployed. Needs TAMBO_INFERENCE_URL (HTTPS) + TAMBO_INFERENCE_TOKEN secrets.
+// No raw provider keys or shared tokens should appear in the browser or GitHub.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+
+const ORIGIN = "https://tinuolaknowledge.vercel.app";
+const cors = {
+  "Access-Control-Allow-Origin": ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const reply = (body: unknown, status=200) => new Response(JSON.stringify(body), {
+  status, headers: {...cors, "Content-Type":"application/json; charset=utf-8",
+    "Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}
+});
+const clean = (value: unknown, max: number) => typeof value === "string" ? value.trim().slice(0,max) : "";
+Deno.serve(async req => {
+  if(req.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
+  if(req.method !== "POST") return reply({error:"Method not allowed"},405);
+  const origin=req.headers.get("Origin");
+  if(origin && origin !== ORIGIN) return reply({error:"Origin not allowed"},403);
+  const len=Number(req.headers.get("content-length")||0);
+  if(len>10000) return reply({error:"Request is too large"},413);
+  const token=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
+  if(!token || token.length>6000) return reply({error:"Student sign-in required"},401);
+  const url=Deno.env.get("SUPABASE_URL"), key=Deno.env.get("SUPABASE_ANON_KEY");
+  if(!url||!key) return reply({error:"Authentication unavailable"},503);
+  const db=createClient(url,key,{
+    global:{headers:{Authorization:"Bearer "+token}},
+    auth:{persistSession:false,autoRefreshToken:false}
+  });
+  const {data:auth,error:authErr}=await db.auth.getUser(token);
+  if(authErr||!auth.user) return reply({error:"Student session expired"},401);
+  const {data:p,error:pe}=await db.from("tkz_profiles").select("role,approval_status,guardian_approval_recorded").eq("id",auth.user.id).single();
+  if(pe || p?.role!=="learner" || p.approval_status!=="approved" || p.guardian_approval_recorded!==true)
+    return reply({error:"Approved learner and guardian permission required"},403);
+  let input:Record<string,unknown>;
+  try{input=await req.json();}catch{return reply({error:"Invalid JSON"},400);}
+  const question=clean(input.question,901);
+  const week=Number(input.week);
+  if(question.length<2||question.length>900||!Number.isInteger(week)||week<1||week>12)
+    return reply({error:"Provide a question (2–900 characters) and week 1–12"},400);
+  // Course choice is NEVER trusted from client. Retrieve the sole allowed enrollment.
+  const {data:rows,error:ee}=await db.from("tkz_enrollments").select("course_id").eq("user_id",auth.user.id).limit(2);
+  if(ee||!rows||rows.length!==1) return reply({error:"Exactly one assigned course is required"},403);
+  const assigned=rows[0].course_id;
+  if(typeof assigned!=="string"||!/^[a-z][a-z0-9-]{2,79}$/.test(assigned))
+    return reply({error:"Invalid assigned learning path"},403);
+  if(input.courseId && input.courseId!==assigned)
+    return reply({error:"Questions must match your enrolled course"},403);
+  const target=Deno.env.get("TAMBO_INFERENCE_URL");
+  const shared=Deno.env.get("TAMBO_INFERENCE_TOKEN");
+  if(!target||!shared) return reply({error:"School-hosted tutor is not yet activated"},503);
+  let endpoint:URL;
+  try{
+    endpoint=new URL(target);
+    if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||
+       endpoint.pathname!=="/infer"||!endpoint.hostname||endpoint.hostname==="localhost"||
+       endpoint.hostname.endsWith(".localhost")||endpoint.hostname.endsWith(".local")||
+       endpoint.hostname==="127.0.0.1"||endpoint.hostname==="0.0.0.0")
+      throw Error("Invalid endpoint");
+  }catch{return reply({error:"School inference configuration requires review"},503);}
+  // Only debit the student's daily usage allowance after verifying readiness config.
+  const {error:qe}=await db.rpc("tkz_tutor_claim_quota",{p_course_id:assigned});
+  if(qe) return reply({error:qe.message.includes("Daily")?"Daily TKZ question limit reached":"Daily usage check failed"},429);
+  try{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),55000);
+    let upstream:Response;
+    try{
+      upstream=await fetch(endpoint.toString(),{
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+shared},
+        body:JSON.stringify({courseId:assigned,week,question}),
+        signal:controller.signal,
+      });
+    }finally{clearTimeout(timer);}
+    if(upstream.status===429) return reply({error:"Tambo is handling other lessons. Please try again shortly"},429);
+    if(!upstream.ok) return reply({error:"The school AI server is not ready. Please try later"},503);
+    const result=await upstream.json();
+    const answer=clean(result.answer,5000);
+    if(!answer) return reply({error:"No answer was returned by the school AI"},503);
+    return reply({answer,courseId:assigned,week,truncated:result.truncated===true});
+  }catch{
+    return reply({error:"The school AI server could not complete the request"},503);
+  }
+});
