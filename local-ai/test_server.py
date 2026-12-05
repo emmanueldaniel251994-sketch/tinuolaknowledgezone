@@ -19,13 +19,20 @@ class LocalTutorTests(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         target = Path(cls.temp.name)
         # Two dummy lessons validate mechanics without using private course files.
-        (target / "curriculum.json").write_text(json.dumps({
-            "test-course": {"name": "Test Course", "weeks": [
-                {"title": "Test Week", "objective": "Define the idea",
-                 "notes": "Definition with a fictional example", "practice": "Try an exercise",
-                 "workedExample": "A short worked example", "glossary": []}
-            ] * 12}
-        }), encoding="utf-8")
+        # Production expects a multi-path curriculum, so the test fixture mirrors
+        # that invariant instead of weakening load_lessons().
+        test_weeks = [{
+            "title": "Test Week", "objective": "Define the idea",
+            "notes": "Definition with a fictional example",
+            "practice": "Try an exercise",
+            "workedExample": "A short worked example", "glossary": []
+        } for _ in range(12)]
+        sample = {"test-course": {"name": "Test Course", "weeks": test_weeks}}
+        for i in range(8):
+            sample["placeholder-%d" % i] = {
+                "name": "Placeholder %d" % i, "weeks": test_weeks
+            }
+        (target / "curriculum.json").write_text(json.dumps(sample), encoding="utf-8")
         spec = importlib.util.spec_from_file_location("tambo_test_server", SERVER_PATH)
         cls.module = importlib.util.module_from_spec(spec)
         original = SERVER_PATH.read_text(encoding="utf-8").replace(
