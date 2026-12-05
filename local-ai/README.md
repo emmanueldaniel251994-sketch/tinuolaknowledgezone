@@ -1,50 +1,56 @@
-# Tambo Study Partner — locally hosted AI pilot
+# Tambo Study Partner — Intel Mac local AI pilot
 
-This is the **first working building block** of a school-controlled, no-per-question-fee TKZ tutor. It runs **on the teacher's Mac**, with **no OpenAI or Groq API key**. It is deliberately NOT connected to the live student portal yet.
+**The first inference test succeeded** on a 2017 Intel Core i5 MacBook Air with 8 GB RAM: Qwen3 0.6B Q4_K_M generated at approximately 24 tokens/sec in a short CLI test. Real lesson-context responses may be slower.
 
-## System requirements
-- Mac with 8 GB RAM or less (Apple Silicon recommended; older Intel/4 GB systems may be too slow).
-- Node.js for the one-time curriculum export; Python 3.9+ for the pilot server.
-- [Ollama](https://ollama.com/download/mac). For a lightweight test use qwen3:1.7b; if memory is insufficient, test gemma3:1b.
-- Internet for initial software/model download; local inference works without a paid AI API.
-- No model is guaranteed to be suitable for 20 concurrent students on 8 GB RAM.
+This project provides a **local-only teacher testing API**, backed by `llama.cpp`, using real TKZ course materials. It is NOT yet deployed to students or connected to the public TKZ portal.
 
-## Install and run (Mac Terminal)
+## Requirements
 
-From the repository root:
+- Node.js, Python 3.9+, Git, compiled llama.cpp (`llama-server`) and the GGUF model.
+- No OpenAI, Groq, or other paid per-question API.
+- Internet required to download dependencies/model, not for subsequent local model inference.
 
-1. Install Ollama and run \`ollama pull qwen3:1.7b\`.
-2. Check \`ollama run qwen3:1.7b\` and type \`/bye\` to exit.
-3. Run \`node local-ai/sync-curriculum.mjs\` to produce the local, student-only \`local-ai/curriculum.json\` containing nine courses × twelve weeks. Re-run after curriculum edits. **Do not add teacher notes to the export.**
-4. Start \`python3 local-ai/server.py\`.
-5. Open a *second* Terminal and run:
+## On the 2017 Intel Mac
 
-\`\`\`sh
+The user already compiled llama.cpp and downloaded `Qwen3-0.6B-Q4_K_M.gguf` into `~/TKZ-AI/llama.cpp/models`.
+
+**Terminal 1 — run the model server**:
+
+```bash
+cd ~/TKZ-AI/llama.cpp
+./build/bin/llama-server -m models/Qwen3-0.6B-Q4_K_M.gguf \
+  --host 127.0.0.1 --port 8080 -t 2 -c 2048 -ngl 0 --parallel 1
+```
+
+Leave Terminal 1 open while testing.
+
+**Terminal 2 — prepare the curriculum and start the TKZ tutor**:
+
+```bash
+cd ~/TKZ-AI
+git clone https://github.com/emmanueldaniel251994-sketch/tinuolaknowledgezone.git
+cd tinuolaknowledgezone
+node local-ai/sync-curriculum.mjs
+python3 local-ai/server.py
+```
+
+If the repository is already cloned, use `cd ~/TKZ-AI/tinuolaknowledgezone && git pull` instead of cloning again.
+
+**Terminal 3 — test a real TKZ lesson**:
+
+```bash
 curl -s http://127.0.0.1:8765/health
 curl -s -X POST http://127.0.0.1:8765/ask \
   -H 'Content-Type: application/json' \
-  -d '{"courseId":"coding-software-development","week":1,"question":"Explain computational thinking to a JSS3 student and give an exercise."}'
-\`\`\`
+  -d '{"courseId":"coding-software-development","week":1,"question":"Explain computational thinking to a JSS3 student, with one example and exercise."}'
+```
 
-If Python 3 or Node are missing, install them through the official downloads for your Mac. The pilot uses Python standard library only; no pip packages, API keys, or subscription required.
+The export script takes only student-facing text from nine published courses × 12 weeks. It intentionally excludes `teacher` and `teacherTips` fields. Re-export after curriculum changes.
 
-To test a smaller model:
-\`\`\`sh
-ollama pull gemma3:1b
-TAMBO_MODEL=gemma3:1b python3 local-ai/server.py
-\`\`\`
+## Security boundary
 
-## Security and deployment boundary
+Both services bind to **127.0.0.1** only. Do not forward ports 8080/8765, publish them via a tunnel, set host to 0.0.0.0, or embed these URLs in Vercel JavaScript. The pilot endpoint has **no student login** and is **not safe to expose publicly**.
 
-**Do not expose port 8765 or Ollama port 11434 on your router or public internet.** This is a local-only instructor testing service, not a remotely accessible authenticated student service.
+Before connecting students on phones we need authenticated HTTPS backend access, validated Supabase JWTs and school approval/guardian approval/enrolment checks on every request, server-side selection of the authorized course, rate limiting and concurrency queueing, teacher review and safety tests. 8 GB Intel Mac is not a reliable host for 20 concurrent students.
 
-Before any live student integration we must build and test:
-1. A school-managed inference host with enough capacity, plus an HTTPS authenticated gateway.
-2. Verified Supabase JWT validation and an authorization check for approved learners, guardian permission, and exactly one course enrolment.
-3. Server-side curriculum retrieval based on authenticated enrollment (never trusting user-submitted course/week content alone); input and output size limits, abuse controls and rate limiting.
-4. A safe queue and concurrency limits, latency/answer-quality benchmarks, and age-appropriate safeguards.
-5. An uptime and monitoring plan, including protecting student data and keeping the school's existing live AI endpoint intact until migration is verified.
-
-No payment is due per model inference, but computing hardware, power, connectivity and any hosting still have costs.
-
-**Current production website is unchanged.** This pilot cannot yet answer requests from student phones across the internet.
+Current production tutor remains unchanged. CPU, power, connectivity and hosting still have costs although inference does not require per-question provider fees.
