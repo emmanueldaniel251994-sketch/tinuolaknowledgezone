@@ -125,3 +125,40 @@ python3 local-ai/evaluate_local.py
 2. Design authenticated inference gateway with server-side student access checks, a bounded queue, timeout and abuse prevention.
 3. Provision dedicated hosting and benchmark 50 learners before inviting them to use AI; monitor upgrade demand for 100+.
 4. Deploy the student-facing integration only after privacy/safeguarding and infrastructure checks are complete.
+
+## Future school gateway (implemented as non-deployed scaffold)
+
+Files:
+- `supabase/functions/tambo-school-gateway/index.ts` — student-token verification, approved profile/guardian checks, server-side enrollment lookup, daily quota, HTTPS forwarding.
+- `local-ai/school_worker.py` — token-protected model worker, restricted to 127.0.0.1 with one active generation and at most eight waiting requests by default.
+- `local-ai/test_school_worker.py` — isolated tests using a mocked model; does not make paid AI calls.
+
+**NOT LIVE:** The gateway is not deployed and the worker is not configured on a school production host. The current Tambo Study Partner public endpoint is unchanged. Do not expose the localhost API or try to use a public browser-to-Mac connection.
+
+### Run local worker tests safely
+
+```sh
+cd ~/TKZ-AI/tinuolaknowledgezone
+git pull
+python3 -m unittest discover -s local-ai -p 'test_*.py' -v
+node local-ai/test_curriculum.mjs
+```
+
+Only when testing the private worker locally, generate a **new secret on that computer** (do not share or commit it):
+
+```sh
+export TAMBO_INFERENCE_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+python3 local-ai/school_worker.py
+```
+
+The worker will listen only on `127.0.0.1:8766`. It is separate from the instructor chat at `127.0.0.1:8765`. Both depend on the local llama.cpp server. This is **not** permission to expose either local port.
+
+### Requirements before production activation
+
+1. Provision a dedicated school AI inference host and arrange approved encrypted ingress to the worker, including firewall allowlisting, HTTPS termination, certificate renewal, secret distribution, resource limits and audit.
+2. Store a strong matching `TAMBO_INFERENCE_TOKEN` in the private worker environment and Supabase Edge Function Secrets, plus the HTTPS `TAMBO_INFERENCE_URL` ending in `/infer`. Never use a personal Mac as a public router-forwarded endpoint.
+3. Review threat model, per-student quota accounting and recharge behavior, output safeguarding and teacher quality evaluations. The current quota function counts attempts even if inference fails; adjust this before full release.
+4. Perform real load benchmarks against school-hosted workers. Eight waiting requests does not mean support for eight simultaneous model generations.
+5. Only after these checks, deploy the separate Edge Function and update the portal client to call it, with rollback to the currently working portal code.
+
+**Initial goal:** 50 enrolled learners; **future goal:** over 100. Enrollment capacity and concurrent inference throughput are different metrics. No claim of 50 simultaneous sessions is made for this scaffold.
