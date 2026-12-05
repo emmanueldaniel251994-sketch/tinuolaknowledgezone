@@ -180,3 +180,30 @@ The script provides demand calculations and an **illustrative** number of equiva
 **Gateway safety update:** the prepared, still-undeployed `tambo-school-gateway` now verifies incoming JSON size and shape, requires a numeric week, and ensures the worker secret is sufficiently long. The school worker and gateway continue to be development-only.
 
 **Before 50 students:** assess teaching quality on all nine subjects, obtain an appropriate production inference host, install a private HTTPS gateway with strict authentication and course enforcement, implement fair queuing and non-wasteful usage accounting, then load-test and monitor it. The live learner site is unchanged.
+
+## Quality gate for all nine learning paths
+
+Before admitting students to a new AI model, run the **instructor-only curriculum review matrix**. It samples Weeks 1, 6, and 12 across all nine courses (27 instructor-review cases). The default run only lists the curriculum cases and **does not call AI**.
+
+```bash
+cd ~/TKZ-AI/tinuolaknowledgezone
+git pull
+node local-ai/sync-curriculum.mjs
+python3 local-ai/quality_matrix.py
+```
+
+With both local servers running, conduct a teacher-supervised review of a small sample:
+
+```bash
+python3 local-ai/quality_matrix.py --run --max-cases 3
+```
+
+To review the full 27-case matrix after a smaller sample passes:
+
+```bash
+python3 local-ai/quality_matrix.py --run
+```
+
+Use `--week 1 --week 2` to focus on particular weeks. The review shows response text and time on the instructor's local Terminal only, without writing chat transcripts to disk. Teachers should score factual accuracy, clarity, alignment with the specified week, safety and usefulness of the practice activity (1–5 each). Investigate truncation, invented facts, safety problems and incorrect coding advice. A tiny model's responses should not be trusted without teacher review.
+
+**Before any 50-student pilot:** the local instructional quality gate, authenticated school gateway, protected inference host and realistic concurrency/load tests must all pass. This quality matrix is not a concurrency benchmark and the public portal is unchanged.
