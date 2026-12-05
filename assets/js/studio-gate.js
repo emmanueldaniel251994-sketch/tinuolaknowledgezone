@@ -45,11 +45,12 @@
       if(!enrolled?.length){deny('Choose your one learning path','Open your student dashboard and select one course to study for the next 12 weeks.');return;}
       if(enrolled.length!==1){deny('Your enrolment requires review','TKZ administration must resolve the course assignment before you can continue.');return;}
       await script('/assets/js/learning-catalog.js');
+      await script('/assets/js/data-levels.js');
       const course=(window.TKZ_PORTAL_COURSES||[]).find(item=>item.id===enrolled[0].course_id);
       if(!course){deny('Course not available','Your enrolled learning path is not in the published curriculum. Please contact TKZ administration.');return;}
       window.TKZ_PORTAL_COURSES=[course];
       // The lesson renderer receives one approved course, never the full catalog.
-      for(const file of ['/assets/js/python-course-full.js','/assets/js/expanded-all-courses.js','/assets/js/studio-cloud.js','/assets/js/data-learning-app.js'])await script(file);
+      for(const file of ['/assets/js/python-course-full.js','/assets/js/expanded-all-courses.js','/assets/js/studio-cloud.js','/assets/js/data-learning-app.js','/assets/js/tambo-study-partner.js'])await script(file);
       db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.replace('/my-portal.html');});
     }catch(e){deny('Learning Studio unavailable','We could not verify your access or load course materials. Please return to your learner dashboard and try again.');}
   }
