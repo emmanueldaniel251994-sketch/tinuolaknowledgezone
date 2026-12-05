@@ -8,7 +8,7 @@ RUN node /work/local-ai/sync-curriculum.mjs
 
 FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates cmake build-essential curl libcurl4-openssl-dev && rm -rf /var/lib/apt/lists/*
-ARG LLAMA_CPP_REF=8ebee8b13
+ARG LLAMA_CPP_REF=8ebee8b13e59826b2285b7bafb5c7c6f91a1d38c
 RUN git clone https://github.com/ggml-org/llama.cpp.git /src/llama.cpp && \
     cd /src/llama.cpp && git checkout "$LLAMA_CPP_REF" && \
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_METAL=OFF -DGGML_CUDA=OFF -DLLAMA_CURL=OFF && \
