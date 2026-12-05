@@ -221,3 +221,24 @@ Read-only inspection of the existing TKZ Supabase schema confirmed:
 The `local-ai/test_gateway.mjs` script performs defensive static assertions on the future gateway source. This is not a security penetration test or production end-to-end verification.
 
 **Activation gate:** provision a supported secure inference host, audit RLS/guardian permissions, implement fair quota charging and overload/retry semantics, validate the gateway against real approved/unapproved test accounts, and run a teacher-reviewed small pilot before rolling out to 50 learners.
+
+## Draft quota refund migration — NOT APPLIED (December 5, 2026)
+
+The new files `supabase/migrations/20261205_tambo_inference_reservations.sql` and
+`supabase/functions/tambo-school-gateway/index.ts` define the future quota accounting:
+
+1. After verifying a signed-in learner, guardian approval, school approval and enrollment, the gateway calls `tkz_tutor_reserve_quota`, which atomically reserves one of 30 daily attempts and returns an opaque UUID.
+2. The inference worker responds with a generated answer, an error or busy indication.
+3. The gateway calls `tkz_tutor_finish_quota` through a server-side service-role client. Successful answers retain their charge; errors and overload responses refund that reservation once.
+4. A later request by the same learner releases abandoned reservations older than five minutes. The reservation ledger is private, and finalization is restricted to the service role. A failed finalization returns a server error instead of silently claiming that accounting succeeded.
+
+**Important constraints:** the migration is only committed to GitHub, not executed on the live Supabase database. It has not been tested in a staging database, and the service-role key must never appear in frontend code or commit history. Test concurrent claims, abandoned requests, late completions, revoked authorizations, output safety and refund idempotency with nonproduction users before applying. A lost response after successful generation can still be counted; the mechanism refunds *failed inference requests* rather than guaranteeing every user receives each delivered answer. Review session disconnect and invoicing/retries in staging.
+
+The existing `tkz_tutor_claim_quota` stays available for the old live tutor, and the current production site is unchanged.
+
+Run the static checks from the root:
+
+```bash
+node local-ai/test_gateway.mjs
+python3 -m unittest discover -s local-ai -p 'test_*.py' -v
+```
