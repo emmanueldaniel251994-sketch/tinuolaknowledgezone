@@ -97,3 +97,47 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261205_tambo_inference_reservations.sql
       - name: Verify quota and refund logic with synthetic users
         run: psql -v ON_ERROR_STOP=1 -f local-ai/sql-test-quota.sql
+
+  container-smoke:
+    name: Build inference container and smoke-test protected worker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Build Tambo AI image without publishing it
+        run: docker build -f local-ai/deploy/Dockerfile -t tambo-inference:ci .
+      - name: Start local-only container with synthetic secret
+        run: |
+          docker run -d --name tambo-ci -p 127.0.0.1:10000:10000 \
+            -e TAMBO_INFERENCE_TOKEN=ci-testing-token-very-long-and-not-production-abcdef \
+            tambo-inference:ci
+      - name: Verify inference worker is online and cannot be used anonymously
+        run: |
+          ready=0
+          for i in $(seq 1 90); do
+            if curl --fail --silent --max-time 4 http://127.0.0.1:10000/health >/tmp/tambo-health; then
+              ready=1
+              break
+            fi
+            if ! docker inspect -f '{{.State.Running}}' tambo-ci | grep -q true; then
+              docker logs tambo-ci
+              exit 1
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then docker logs tambo-ci; exit 1; fi
+          grep -q worker-online /tmp/tambo-health
+          code=$(curl -s -o /tmp/tambo-denied -w '%{http_code}' \
+            -X POST http://127.0.0.1:10000/infer \
+            -H 'Content-Type: application/json' \
+            -d '{"courseId":"coding-software-development","week":1,"question":"Explain programs."}')
+          test "$code" = "401"
+      - name: Show container logs if a check fails
+        if: failure()
+        run: docker logs --tail 100 tambo-ci || true
+      - name: Remove test container
+        if: always()
+        run: docker rm -f tambo-ci || true
