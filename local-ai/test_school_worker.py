@@ -76,7 +76,13 @@ class WorkerTests(unittest.TestCase):
             self.assertEqual(json.load(response)["status"],"worker-online")
 
     def test_readiness_requires_model(self):
-        with mock.patch.object(self.worker.urllib.request,"urlopen",side_effect=urllib.error.URLError("unavailable")):
+        real_open=urllib.request.urlopen
+        def intercept(req,*args,**kwargs):
+            url=req.full_url if hasattr(req,"full_url") else str(req)
+            if url.startswith("http://127.0.0.1:8080/"):
+                raise urllib.error.URLError("model offline")
+            return real_open(req,*args,**kwargs)
+        with mock.patch.object(self.worker.urllib.request,"urlopen",side_effect=intercept):
             try:
                 urllib.request.urlopen(self.url+"/ready",timeout=3)
                 self.fail("Offline model must report 503")
