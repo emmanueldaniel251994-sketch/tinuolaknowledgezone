@@ -50,3 +50,16 @@ The HTTPS-ready binding in this container image must not be exposed to the inter
 8. Only then change the live TKZ portal.
 
 **Do not accidentally publish a publicly accessible model endpoint or spend money on a server before approving its plan and budget.**
+
+## Deployment checkpoint — 5 December 2026
+
+- A **separate** Supabase Edge Function named `tambo-school-gateway` was deployed to the TKZ project with `verify_jwt=true`. The existing `tambo-study-partner` function was not replaced.
+- Gateway endpoint: `https://nvaczxclpoyjzjjqsldw.supabase.co/functions/v1/tambo-school-gateway`.
+- **Not student-ready.** No production `TAMBO_INFERENCE_URL`, `TAMBO_INFERENCE_TOKEN`, or server-only quota migration was applied. The gateway should reject access rather than send students to the teacher's Mac.
+- Container source and startup scripts have been committed for building on dedicated inference hosting, but **the full model container has not been built or deployed on an inference server**.
+- GitHub Actions now checks the startup shell syntax and still validates curricula and isolated PostgreSQL quota tests.
+- The production TKZ website has **not** been pointed at this new gateway.
+
+To go from this deployment checkpoint to live student AI: approve a dedicated hosting tier and budget, build and smoke-test the model container there, restrict TLS ingress, configure matching server secrets, migrate quota in staging first, perform real JWT/guardian/enrollment integration tests, complete instructor quality review and concurrency measurement, and only then switch the production portal.
+
+**Do not copy a service-role key or model worker token into an issue, a commit, a web page or a browser variable.**
