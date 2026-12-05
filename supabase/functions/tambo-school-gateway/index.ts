@@ -71,9 +71,23 @@ Deno.serve(async req => {
        endpoint.hostname==="127.0.0.1"||endpoint.hostname==="0.0.0.0")
       throw Error("Invalid endpoint");
   }catch{return reply({error:"School inference configuration requires review"},503);}
-  // Only debit the student's daily usage allowance after verifying readiness config.
-  const {error:qe}=await db.rpc("tkz_tutor_claim_quota",{p_course_id:assigned});
-  if(qe) return reply({error:qe.message.includes("Daily")?"Daily TKZ question limit reached":"Daily usage check failed"},429);
+  // Reserve an attempt. Server-only finalization refunds worker errors/busy.
+  // These RPCs must first be installed and security-audited in staging.
+  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!serviceKey) return reply({error:"School tutor quota service is not configured"},503);
+  const admin=createClient(url,serviceKey,{
+    auth:{persistSession:false,autoRefreshToken:false}
+  });
+  const {data:reservation,error:reserveErr}=await db.rpc(
+    "tkz_tutor_reserve_quota",{p_course_id:assigned}
+  );
+  if(reserveErr || typeof reservation!=="string")
+    return reply({error:reserveErr?.message?.includes("Daily")
+      ?"Daily TKZ question limit reached":"Student usage reservation failed"},429);
+
+  let succeeded=false;
+  let resultBody:unknown={error:"The school AI server could not complete the request"};
+  let status=503;
   try{
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),55000);
@@ -84,15 +98,32 @@ Deno.serve(async req => {
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+shared},
         body:JSON.stringify({courseId:assigned,week,question}),
         signal:controller.signal,
+        redirect:"error"
       });
     }finally{clearTimeout(timer);}
-    if(upstream.status===429) return reply({error:"Tambo is handling other lessons. Please try again shortly"},429);
-    if(!upstream.ok) return reply({error:"The school AI server is not ready. Please try later"},503);
-    const result=await upstream.json();
-    const answer=clean(result.answer,5000);
-    if(!answer) return reply({error:"No answer was returned by the school AI"},503);
-    return reply({answer,courseId:assigned,week,truncated:result.truncated===true});
+    if(upstream.status===429){
+      resultBody={error:"Tambo is handling other lessons. Please try again shortly"};
+      status=429;
+    }else if(!upstream.ok){
+      resultBody={error:"The school AI server is not ready. Please try later"};
+    }else{
+      const result=await upstream.json();
+      const answer=clean(result.answer,5000);
+      if(answer){
+        succeeded=true;
+        status=200;
+        resultBody={answer,courseId:assigned,week,truncated:result.truncated===true};
+      }else resultBody={error:"No answer was returned by the school AI"};
+    }
   }catch{
-    return reply({error:"The school AI server could not complete the request"},503);
+    resultBody={error:"The school AI server could not complete the request"};
   }
+  // Fail closed: a successfully generated answer must be accounted for before
+  // returning it. If finalization fails, no answer is delivered.
+  const {data:finalized,error:finishErr}=await admin.rpc("tkz_tutor_finish_quota",{
+    p_reservation_id:reservation,p_success:succeeded
+  });
+  if(finishErr || finalized!==true)
+    return reply({error:"Tutor accounting needs attention. Contact your instructor."},503);
+  return reply(resultBody,status);
 });
