@@ -4,12 +4,14 @@ on:
     branches: [main]
     paths:
       - 'local-ai/**'
+      - 'supabase/functions/tambo-school-gateway/**'
       - 'assets/js/learning-catalog.js'
       - 'assets/js/data-levels.js'
       - '.github/workflows/tambo-local-ai.yml'
   pull_request:
     paths:
       - 'local-ai/**'
+      - 'supabase/functions/tambo-school-gateway/**'
       - 'assets/js/learning-catalog.js'
       - 'assets/js/data-levels.js'
       - '.github/workflows/tambo-local-ai.yml'
@@ -39,6 +41,8 @@ jobs:
           node --check local-ai/sync-curriculum.mjs
           node --check local-ai/test_curriculum.mjs
           node --check local-ai/app.js
+          node --check local-ai/test_gateway.mjs
+          node local-ai/test_gateway.mjs
       - name: Export only student-facing learning notes
         run: |
           node local-ai/sync-curriculum.mjs
