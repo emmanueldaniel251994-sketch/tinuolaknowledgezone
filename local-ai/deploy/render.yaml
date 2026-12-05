@@ -1,0 +1,27 @@
+# MANUAL-ONLY hosting candidate. Creating/syncing this Blueprint may incur charges.
+# This YAML lives in local-ai/deploy; specify this path when manually reviewing Blueprint.
+# Does not create or modify any service until an operator imports it into Render.
+services:
+  - type: web
+    name: tambo-school-inference-pilot
+    runtime: docker
+    repo: https://github.com/emmanueldaniel251994-sketch/tinuolaknowledgezone
+    branch: main
+    autoDeployTrigger: off
+    plan: 1c-2g
+    dockerfilePath: ./local-ai/deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    envVars:
+      - key: TAMBO_INFERENCE_TOKEN
+        sync: false
+      - key: TAMBO_WORKER_PORT
+        value: "10000"
+      - key: TAMBO_THREADS
+        value: "2"
+      - key: TAMBO_MODEL_TIMEOUT_SECONDS
+        value: "40"
+      - key: TAMBO_QUEUE_WAIT_SECONDS
+        value: "8"
+      - key: TAMBO_MAX_WAITING
+        value: "2"
