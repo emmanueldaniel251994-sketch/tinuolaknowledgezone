@@ -1,5 +1,5 @@
-// Tambo Study Partner — planned secure gateway for school-hosted inference.
-// NOT deployed. Needs TAMBO_INFERENCE_URL (HTTPS) + TAMBO_INFERENCE_TOKEN secrets.
+// Tambo Study Partner — JWT-verified gateway, deployed but fail-closed until reviewed activation.
+// Requires HTTPS inference host, exact hostname allowlist, quota RPCs and server-only secrets.
 // No raw provider keys or shared tokens should appear in the browser or GitHub.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
@@ -60,13 +60,16 @@ Deno.serve(async req => {
     return reply({error:"You must enroll in this TKZ course before asking Tambo"},403);
   const assigned=enrollment.course_id;
   const target=Deno.env.get("TAMBO_INFERENCE_URL");
+  const trustedHost=Deno.env.get("TAMBO_INFERENCE_HOST");
   const shared=Deno.env.get("TAMBO_INFERENCE_TOKEN");
-  if(!target||!shared||shared.length<32) return reply({error:"School-hosted tutor is not yet activated"},503);
+  if(!target||!trustedHost||!shared||shared.length<32) return reply({error:"School-hosted tutor is not yet activated"},503);
   let endpoint:URL;
   try{
     endpoint=new URL(target);
     if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||
-       endpoint.pathname!=="/infer"||!endpoint.hostname||endpoint.hostname==="localhost"||
+       endpoint.pathname!=="/infer"||endpoint.port!==""||!endpoint.hostname||
+       !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(trustedHost)||endpoint.hostname!==trustedHost||
+       endpoint.hostname==="localhost"||
        endpoint.hostname.endsWith(".localhost")||endpoint.hostname.endsWith(".local")||
        endpoint.hostname==="127.0.0.1"||endpoint.hostname==="0.0.0.0")
       throw Error("Invalid endpoint");
@@ -81,9 +84,14 @@ Deno.serve(async req => {
   const {data:reservation,error:reserveErr}=await db.rpc(
     "tkz_tutor_reserve_quota",{p_course_id:assigned}
   );
-  if(reserveErr || typeof reservation!=="string")
-    return reply({error:reserveErr?.message?.includes("Daily")
-      ?"Daily TKZ question limit reached":"Student usage reservation failed"},429);
+  if(reserveErr || typeof reservation!=="string"){
+    const msg=reserveErr?.message||"";
+    if(msg.includes("Daily Tambo Study Partner limit"))
+      return reply({error:"Daily TKZ question limit reached"},429);
+    if(msg.includes("Tutor access denied"))
+      return reply({error:"Course permission has changed. Please contact your instructor."},403);
+    return reply({error:"Student usage reservation is temporarily unavailable"},503);
+  }
 
   let succeeded=false;
   let resultBody:unknown={error:"The school AI server could not complete the request"};
