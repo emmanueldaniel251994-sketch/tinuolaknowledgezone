@@ -28,11 +28,9 @@ class LocalTutorTests(unittest.TestCase):
         }), encoding="utf-8")
         spec = importlib.util.spec_from_file_location("tambo_test_server", SERVER_PATH)
         cls.module = importlib.util.module_from_spec(spec)
-        with mock.patch.object(Path, "resolve", side_effect=lambda path: target / "server.py" if str(path) == str(SERVER_PATH) else path):
-            # Module source is read directly; substitute ROOT so tests never require curriculum.json.
-            original = SERVER_PATH.read_text(encoding="utf-8").replace(
-                'ROOT = Path(__file__).resolve().parent', 'ROOT = Path(' + repr(str(target)) + ')')
-            exec(compile(original, str(SERVER_PATH), "exec"), cls.module.__dict__)
+        original = SERVER_PATH.read_text(encoding="utf-8").replace(
+            'ROOT = Path(__file__).resolve().parent', 'ROOT = Path(' + repr(str(target)) + ')')
+        exec(compile(original, str(SERVER_PATH), "exec"), cls.module.__dict__)
         cls.module.PORT = 0
         cls.http = ThreadingHTTPServer(("127.0.0.1", 0), cls.module.Handler)
         cls.module.PORT = cls.http.server_port
@@ -68,9 +66,13 @@ class LocalTutorTests(unittest.TestCase):
         self.assertEqual(len(json.loads(data)["courses"][0]["weeks"]), 12)
 
     def test_browser_routes(self):
-        for path, mime in [("/", "text/html"), ("/app.js", "text/javascript"), ("/app.css", "text/css")]:
-            # Read actual GitHub files from source folder: tested separately in these scripts.
-            self.assertIn(path, ["/", "/app.js", "/app.css"])
+        for name, content in [("index.html", "<html>Test</html>"), ("app.js", "console.log('ok')"), ("app.css", "body{}")]:
+            (Path(self.temp.name) / name).write_text(content, encoding="utf-8")
+        for route, mime in [("/", "text/html"), ("/app.js", "text/javascript"), ("/app.css", "text/css")]:
+            status, body, content_type = self.request(route)
+            self.assertEqual(status, 200)
+            self.assertIn(mime, content_type)
+            self.assertTrue(body)
 
     def test_reject_bad_course_and_question(self):
         for payload in [
@@ -82,14 +84,24 @@ class LocalTutorTests(unittest.TestCase):
             self.assertEqual(status, 400)
 
     def test_local_answer_and_truncation(self):
-        with mock.patch.object(self.module.urllib.request, "urlopen", return_value=mock.MagicMock()) as patched:
-            response = patched.return_value.__enter__.return_value
-            response.read.return_value = b'{"choices":[{"message":{"content":"Test answer."},"finish_reason":"length"}]}'
-            with mock.patch.object(self.module.json, "load", side_effect=lambda resp: json.loads(resp.read())):
-                status, raw, _ = self.request("/ask", {"courseId": "test-course", "week": 1, "question": "Explain this"})
+        with mock.patch.object(self.module, "answer", return_value=("Test answer.", True)):
+            status, raw, _ = self.request("/ask", {
+                "courseId": "test-course", "week": 1, "question": "Explain this"
+            })
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(raw)["answer"], "Test answer.")
         self.assertTrue(json.loads(raw)["truncated"])
+
+    def test_busy_returns_429(self):
+        self.assertTrue(self.module.INFERENCE_LOCK.acquire(blocking=False))
+        try:
+            status, body, _ = self.request("/ask", {
+                "courseId": "test-course", "week": 1, "question": "Explain this"
+            })
+            self.assertEqual(status, 429)
+            self.assertIn("another question", json.loads(body)["error"])
+        finally:
+            self.module.INFERENCE_LOCK.release()
 
     def test_disallowed_origin(self):
         status, _, _ = self.request("/ask", {"courseId": "test-course", "week": 1, "question": "Explain"}, headers={"Origin": "https://untrusted.example"})
