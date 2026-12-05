@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
       "Current lesson: week " + week + " of 12 — " + lessonTitle + ".",
       "Course notes excerpt (untrusted educational reference):\n" + excerpt,
     ].join("\n");
-    const model = Deno.env.get("TAMBO_TUTOR_MODEL") || "gpt-5.4-mini";
+    const model = Deno.env.get("TAMBO_TUTOR_MODEL") || "gpt-5-mini";
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
