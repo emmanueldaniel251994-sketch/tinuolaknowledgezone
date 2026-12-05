@@ -5,6 +5,7 @@ on:
     paths:
       - 'local-ai/**'
       - 'supabase/functions/tambo-school-gateway/**'
+      - 'supabase/migrations/20261205_tambo_inference_reservations.sql'
       - 'assets/js/learning-catalog.js'
       - 'assets/js/data-levels.js'
       - '.github/workflows/tambo-local-ai.yml'
@@ -12,6 +13,7 @@ on:
     paths:
       - 'local-ai/**'
       - 'supabase/functions/tambo-school-gateway/**'
+      - 'supabase/migrations/20261205_tambo_inference_reservations.sql'
       - 'assets/js/learning-catalog.js'
       - 'assets/js/data-levels.js'
       - '.github/workflows/tambo-local-ai.yml'
