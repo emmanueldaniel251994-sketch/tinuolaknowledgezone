@@ -59,7 +59,7 @@ The export script takes only student-facing text from nine published courses × 
 
 Both services bind to **127.0.0.1** only. Do not forward ports 8080/8765, publish them via a tunnel, set host to 0.0.0.0, or embed these URLs in Vercel JavaScript. The pilot endpoint has **no student login** and is **not safe to expose publicly**.
 
-Before connecting students on phones we need authenticated HTTPS backend access, validated Supabase JWTs and school approval/guardian approval/enrolment checks on every request, server-side selection of the authorized course, rate limiting and concurrency queueing, teacher review and safety tests. 8 GB Intel Mac is not a reliable host for 20 concurrent students.
+Before connecting students on phones we need authenticated HTTPS backend access, validated Supabase JWTs and school approval/guardian approval/enrolment checks on every request, server-side verification of the requested enrolled course, rate limiting and concurrency queueing, teacher review and safety tests. 8 GB Intel Mac is not a reliable host for 20 concurrent students.
 
 Current production tutor remains unchanged. CPU, power, connectivity and hosting still have costs although inference does not require per-question provider fees.
 
@@ -68,7 +68,7 @@ Current production tutor remains unchanged. CPU, power, connectivity and hosting
 **50 enrolled students is not the same as 50 concurrent AI generations.** Planning must measure peak usage, average response generation time, prompt and output tokens, and acceptable queue wait time. A short 24-token/s CLI test does not prove throughput with large curriculum prompts.
 
 - **Stage A: Instructor-only local validation.** Check sample questions from every path and week; review answer quality, factual correctness and safeguarding. Use the 2017 8 GB Intel Mac only for this stage.
-- **Stage B: Controlled 5–10 learner pilot.** Prepare a separate, sufficiently provisioned school inference host and secured HTTPS gateway. Enforce server-verified Supabase student identity, profile approvals, parental/guardian permissions and exactly one enrolled course, and do not rely on client-supplied course IDs.
+- **Stage B: Controlled 5–10 learner pilot.** Prepare a separate, sufficiently provisioned school inference host and secured HTTPS gateway. Enforce server-verified Supabase student identity, profile approvals, parental/guardian permissions and a course the learner is enrolled in, and do not rely on client-supplied course IDs.
 - **Stage C: Enroll 50 students.** Benchmark expected peak concurrent traffic (not just registrations), provision multiple inference workers if needed, a bounded FIFO job queue with cancellation/timeouts, admission controls, metrics (without sensitive prompts), and overload fallbacks. Classrooms can stagger activities, but should not depend on this as their only capacity strategy.
 - **Stage D: Scale beyond 100 students.** Repeat actual load tests, expand compute or add additional workers, prioritize the most frequently-used curriculum retrieval, and ensure availability, backups, admin monitoring, age-appropriate moderation and teacher review.
 
@@ -77,7 +77,7 @@ For illustration, 50 learners × 3 questions/day = **150 daily questions**. If r
 ### Release gates before mobile or internet access
 
 1. Secure a separate capable machine or hosting arrangement for school production and confirm concurrency via load tests.
-2. Implement trusted HTTPS ingress and authenticated token verification, student approval, guardian safeguards and assigned-course validation entirely on the server.
+2. Implement trusted HTTPS ingress and authenticated token verification, student approval, guardian safeguards and enrolled-course validation entirely on the server.
 3. Lock down inference endpoints and ensure private student information is not logged or transmitted to unapproved parties.
 4. Implement a workload queue, daily usage policies, teaching-quality review and monitoring.
 5. Only then connect the public Vercel student portal and Android/iPhone browsers.
@@ -207,3 +207,17 @@ python3 local-ai/quality_matrix.py --run
 Use `--week 1 --week 2` to focus on particular weeks. The review shows response text and time on the instructor's local Terminal only, without writing chat transcripts to disk. Teachers should score factual accuracy, clarity, alignment with the specified week, safety and usefulness of the practice activity (1–5 each). Investigate truncation, invented facts, safety problems and incorrect coding advice. A tiny model's responses should not be trusted without teacher review.
 
 **Before any 50-student pilot:** the local instructional quality gate, authenticated school gateway, protected inference host and realistic concurrency/load tests must all pass. This quality matrix is not a concurrency benchmark and the public portal is unchanged.
+
+## Database access verification (December 5, 2026)
+
+Read-only inspection of the existing TKZ Supabase schema confirmed:
+- `public.tkz_tutor_claim_quota(p_course_id text)` already exists and atomically limits approved, guardian-authorized TKZ learners to **30 attempts per UTC day**.
+- `tkz_enrollments` uses `(user_id,course_id)` as its primary key, allowing one learner to enroll in more than one pathway.
+- The enrollment INSERT policy permits an approved learner with recorded guardian approval to enroll themselves in a valid TKZ pathway. Such enrollment is not equivalent to a teacher manually assigning the course.
+- The prepared gateway now checks the authenticated user's **specific requested enrollment** instead of assuming every user has exactly one course. It rejects unauthorized course selections.
+- The existing quota function charges an **attempt**, even when the inference worker later fails or is busy. Review a reservation/refund or completed-usage mechanism before enabling this gateway for school use.
+- No database policies, quotas, live student profiles or deployed Edge Functions were changed during this review.
+
+The `local-ai/test_gateway.mjs` script performs defensive static assertions on the future gateway source. This is not a security penetration test or production end-to-end verification.
+
+**Activation gate:** provision a supported secure inference host, audit RLS/guardian permissions, implement fair quota charging and overload/retry semantics, validate the gateway against real approved/unapproved test accounts, and run a teacher-reviewed small pilot before rolling out to 50 learners.
