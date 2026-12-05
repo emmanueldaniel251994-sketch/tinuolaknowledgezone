@@ -70,7 +70,7 @@ def main():
         ],
     }
     report_file = Path(os.environ.get("TAMBO_BENCHMARK_REPORT", "/tmp/tambo-benchmark-report.json"))
-    report_file.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    report_file.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("Synthetic performance report saved to", report_file)
     if any(status not in (200,429) for _,status,_,_ in results):
         raise SystemExit("FAIL: Unexpected service error under bounded concurrency")
