@@ -18,6 +18,10 @@ for(const keyword of [
  'p_reservation_id:reservation',
  'TAMBO_INFERENCE_TOKEN',
  'TAMBO_INFERENCE_URL',
+ 'TAMBO_INFERENCE_HOST',
+ 'endpoint.hostname!==trustedHost',
+ 'endpoint.port!==""',
+ 'Student usage reservation is temporarily unavailable',
  'endpoint.protocol!=="https:"'
 ]) {
   assert.ok(source.includes(keyword), 'Missing required gateway boundary: '+keyword);
@@ -25,7 +29,7 @@ for(const keyword of [
 assert.ok(!source.includes('tkz_tutor_claim_quota'),'Do not charge attempts without a refund path');
 assert.ok(!source.includes('rows.length!==1'),'Do not require students to have only one enrollment');
 assert.ok(!source.includes('localhost:8766'),'Never forward directly to an on-device worker');
-console.log('PASS: Undeployed gateway has verified-user, profile, enrolled-course, quota and HTTPS checks.');
+console.log('PASS: Gateway contains verified-user, enrollment-scoped quota, exact host and HTTPS checks.');
 console.log('WARNING: Static checks alone do not establish that Supabase auth or inference hosting is secure.');
 
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261205_tambo_inference_reservations.sql',import.meta.url),'utf8');
