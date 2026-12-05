@@ -94,6 +94,15 @@ class Handler(BaseHTTPRequestHandler):
     def valid_host(self):
         return self.headers.get("Host", "") in {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 
+    def model_is_ready(self):
+        try:
+            request = urllib.request.Request("http://127.0.0.1:8080/health", method="GET")
+            with urllib.request.urlopen(request, timeout=2) as response:
+                payload = json.load(response)
+                return payload.get("status") == "ok"
+        except (urllib.error.URLError, ValueError, TimeoutError, OSError):
+            return False
+
     def do_GET(self):
         if not self.valid_host():
             return self.send_json(403, {"error": "Localhost only"})
@@ -120,8 +129,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/courses":
             return self.send_json(200, {"courses": [{"id": id, "name": c["name"], "weeks": [w["title"] for w in c["weeks"]]} for id, c in LESSONS.items()]})
         if self.path == "/health":
-            return self.send_json(200, {"status": "pilot-ready", "model": MODEL,
+            # Lightweight local-process health, not proof that model inference works.
+            return self.send_json(200, {"status": "pilot-running", "model": MODEL,
                                         "courses": len(LESSONS), "scope": "local-only"})
+        if self.path == "/ready":
+            ready = self.model_is_ready()
+            return self.send_json(200 if ready else 503, {
+                "status": "model-ready" if ready else "model-not-ready",
+                "model": MODEL, "scope": "local-only"
+            })
         self.send_json(404, {"error": "Not found"})
 
     def do_POST(self):
