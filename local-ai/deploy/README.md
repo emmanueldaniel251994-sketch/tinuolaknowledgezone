@@ -1,0 +1,52 @@
+# Tambo School AI — production-image candidate (NOT live)
+
+The Docker image compiles llama.cpp and packages the Qwen3 0.6B Q4_K_M open-weight model alongside TKZ's exported student-facing curriculum. A token-protected Python worker exposes POST /infer to a **trusted HTTPS ingress**. llama.cpp listens on loopback only, and the worker defaults to loopback except when TAMBO_DEPLOYED_HTTPS_INGRESS=confirmed is set explicitly by the deployment.
+
+### Prerequisites before deploying
+- Dedicated host with **at least 2 GB RAM for a prototype** (not a capacity guarantee), dedicated CPU allowance, and enough build storage. 4 GB+ or a GPU system is preferable for realistic tests. Benchmark your actual prompts before choosing a paid plan.
+- Host must terminate HTTPS before forwarding to the worker and enforce request size/timeouts and access restrictions.
+- Never put TAMBO_INFERENCE_TOKEN in GitHub or browser code. Generate a high-entropy token in the host secrets manager, and use the **same value** in Supabase's private Edge Function secrets only after reviewing the authorization path.
+- Install the reservation/refund migration in staging, audit PostgreSQL RLS and function privileges, test valid/invalid student accounts, and do not route the real TKZ portal until verified.
+
+### Build locally (Docker-capable development machine)
+From repository root:
+
+```bash
+node local-ai/sync-curriculum.mjs
+docker build -f local-ai/deploy/Dockerfile -t tambo-school-ai:pilot .
+```
+
+The image uses a fixed llama.cpp commit from the tested Mac build and downloads the model at build time. The GGUF remains on the model host, not in GitHub.
+
+For a **private local smoke test only**:
+
+```bash
+export TAMBO_INFERENCE_TOKEN="$(python3 -c 'import secrets;print(secrets.token_urlsafe(48))')"
+docker run --rm -p 127.0.0.1:10000:10000 \
+ -e TAMBO_INFERENCE_TOKEN="$TAMBO_INFERENCE_TOKEN" tambo-school-ai:pilot
+```
+
+In another terminal:
+
+```bash
+curl -fsS http://127.0.0.1:10000/health
+```
+
+The HTTPS-ready binding in this container image must not be exposed to the internet without a trusted TLS reverse proxy; Docker only binds to 127.0.0.1 in this smoke test.
+
+### Hosting decisions
+- Render free instance has 512 MB RAM and is **not sufficient** for this GGUF worker plus runtime. A paid 2GB CPU tier might run a small instructor pilot but does not demonstrate viability for 50 concurrent users.
+- Railway has no GPU hosting (provider docs, November 2026). It can host the gateway, but serious GPU inference needs a separate GPU provider or dedicated school hardware.
+- A school-owned GPU host can avoid provider per-question charges; it still incurs electricity, hardware, networking and maintenance expenses.
+
+### Readiness checklist
+1. Local and CI Python/JS tests green.
+2. Image builds and responds to health on a non-public test environment.
+3. Direct /infer without token returns 401. With a valid token + synthetic course request, returns an AI answer.
+4. Model's responses reviewed by teachers on all nine courses.
+5. Supabase auth + quota migration tested with real token-scoped staging users.
+6. HTTPS ingress, rate limiting, billing ceiling, alerting, resource limits and rollback configured.
+7. Load testing passes with **50 enrolled** and actual measured **peak concurrent** student usage.
+8. Only then change the live TKZ portal.
+
+**Do not accidentally publish a publicly accessible model endpoint or spend money on a server before approving its plan and budget.**
