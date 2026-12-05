@@ -1,5 +1,11 @@
 # Model-serving container for dedicated CPU/GPU school hosts.
 # Build context MUST be repository root.
+FROM node:22-bookworm-slim AS curriculum
+WORKDIR /work
+COPY assets/js/learning-catalog.js assets/js/data-levels.js /work/assets/js/
+COPY local-ai/sync-curriculum.mjs /work/local-ai/
+RUN node /work/local-ai/sync-curriculum.mjs
+
 FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates cmake build-essential curl libcurl4-openssl-dev && rm -rf /var/lib/apt/lists/*
 ARG LLAMA_CPP_REF=8ebee8b13
@@ -19,10 +25,10 @@ RUN useradd -m -u 10001 tkz
 COPY --from=build /src/llama.cpp/build/bin /opt/llama/bin
 COPY --from=build /models /opt/models
 COPY local-ai/server.py local-ai/school_worker.py local-ai/sync-curriculum.mjs /app/local-ai/
-COPY local-ai/curriculum.json /app/local-ai/curriculum.json
+COPY --from=curriculum /work/local-ai/curriculum.json /app/local-ai/curriculum.json
 COPY local-ai/deploy/run.sh /usr/local/bin/tambo-run
 RUN chmod 755 /usr/local/bin/tambo-run && chown -R tkz:tkz /app /opt/models
 USER tkz
-ENV PYTHONUNBUFFERED=1 TAMBO_WORKER_PORT=10000 TAMBO_DEPLOYED_HTTPS_INGRESS=confirmed
+ENV PYTHONUNBUFFERED=1 TAMBO_WORKER_PORT=10000 TAMBO_DEPLOYED_HTTPS_INGRESS=confirmed LD_LIBRARY_PATH=/opt/llama/bin
 EXPOSE 10000
 CMD ["/usr/local/bin/tambo-run"]
