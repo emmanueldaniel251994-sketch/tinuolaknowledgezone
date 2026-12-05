@@ -5,13 +5,22 @@
   let courseData = [];
   let catalogPromise=null;
   function loadCatalog(){
-    if(window.TKZ_PORTAL_COURSES){courseData=window.TKZ_PORTAL_COURSES;return Promise.resolve();}
-    if(!catalogPromise)catalogPromise=new Promise((resolve,reject)=>{
-      const s=document.createElement('script');s.src='/assets/js/learning-catalog.js';
-      s.onload=()=>{courseData=window.TKZ_PORTAL_COURSES||[];resolve();};
-      s.onerror=()=>{catalogPromise=null;reject(new Error('Cannot load course curriculum'));};
-      document.head.appendChild(s);
-    });
+    if(window.TKZ_PORTAL_COURSES && window.TKZ_DATA_LEVELS?.analysis){
+      courseData=window.TKZ_PORTAL_COURSES;return Promise.resolve();
+    }
+    if(!catalogPromise)catalogPromise=(async()=>{
+      async function include(path){
+        return new Promise((resolve,reject)=>{
+          const node=document.createElement('script');node.src=path;
+          node.onload=resolve;node.onerror=()=>reject(new Error('Cannot load course curriculum'));
+          document.head.appendChild(node);
+        });
+      }
+      if(!window.TKZ_PORTAL_COURSES)await include('/assets/js/learning-catalog.js');
+      if(!window.TKZ_DATA_LEVELS?.analysis)await include('/assets/js/data-levels.js');
+      courseData=window.TKZ_PORTAL_COURSES||[];
+      if(courseData.length!==9)throw new Error('Course catalogue is not ready');
+    })().catch(error=>{catalogPromise=null;throw error;});
     return catalogPromise;
   }
   const sections = ['account-setup','account-login','account-password','account-dashboard'];
