@@ -40,6 +40,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.9'
+      - name: Setup Deno for executable gateway policy tests
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run student activation, endpoint and quota policy tests
+        run: deno test supabase/functions/tambo-school-gateway/policy_test.ts
       - name: Validate JavaScript source
         run: |
           node --check local-ai/sync-curriculum.mjs
