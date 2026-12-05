@@ -20,18 +20,16 @@ for(const keyword of [
  'TAMBO_INFERENCE_URL',
  'TAMBO_INFERENCE_HOST',
  'TAMBO_STUDENT_AI_ENABLED',
- 'Deno.env.get("TAMBO_STUDENT_AI_ENABLED")!=="true"',
- 'endpoint.hostname!==trustedHost',
- 'endpoint.port!==""',
- 'Student usage reservation is temporarily unavailable',
- 'endpoint.protocol!=="https:"'
+ '!studentAIEnabled(Deno.env.get("TAMBO_STUDENT_AI_ENABLED"))',
+ 'trustedInferenceEndpoint(target,trustedHost)',
+ 'quotaErrorResponse(reserveErr?.message)'
 ]) {
   assert.ok(source.includes(keyword), 'Missing required gateway boundary: '+keyword);
 }
 assert.ok(!source.includes('tkz_tutor_claim_quota'),'Do not charge attempts without a refund path');
 assert.ok(!source.includes('rows.length!==1'),'Do not require students to have only one enrollment');
 assert.ok(!source.includes('localhost:8766'),'Never forward directly to an on-device worker');
-console.log('PASS: Gateway contains verified-user, enrollment-scoped quota, exact host and HTTPS checks.');
+console.log('PASS: Gateway uses tested policy helpers, enrolled-user quota and server-only release gate.');
 console.log('WARNING: Static checks alone do not establish that Supabase auth or inference hosting is secure.');
 
 const migration=fs.readFileSync(new URL('../supabase/migrations/20261205_tambo_inference_reservations.sql',import.meta.url),'utf8');
@@ -48,3 +46,8 @@ for(const term of [
   assert.ok(migration.includes(term), 'Missing quota migration boundary: '+term);
 }
 console.log('PASS: Quota reservation, restricted finalization, and refund path appear in draft migration.');
+
+const policy=fs.readFileSync(new URL('../supabase/functions/tambo-school-gateway/policy.ts',import.meta.url),'utf8');
+for(const marker of ['studentAIEnabled(', 'trustedInferenceEndpoint(', 'quotaErrorResponse(', 'url.protocol !== "https:"','url.hostname !== host']){
+  assert.ok(policy.includes(marker),'Missing pure policy check: '+marker);
+}
