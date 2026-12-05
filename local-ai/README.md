@@ -103,3 +103,25 @@ The pilot page is available at **http://127.0.0.1:8765/** after both local servi
 Planning target: **50 enrolled students initially**, expandable beyond **100**. The project must measure **concurrent active questions** separately from total enrolled students. No capacity commitment can be made until the new production inference host and workload queue are tested with representative TKZ context.
 
 For sample planning: 50 × 3 questions daily = 150 requests/day; 100 × 3 = 300 requests/day. Burst traffic, model speed, prompt length and latency matter more than these totals. The measured 24.1 tokens/second was for a brief CLI generation without the full curriculum service.
+
+## Model readiness and instructor benchmark (local)
+
+With both `llama-server` and `local-ai/server.py` running, open a third Terminal:
+
+```bash
+cd ~/TKZ-AI/tinuolaknowledgezone
+curl -s http://127.0.0.1:8765/health
+curl -s http://127.0.0.1:8765/ready
+python3 local-ai/evaluate_local.py
+```
+
+`/health` confirms only the local Python app is up; `/ready` checks the llama.cpp model server status. The sequential evaluator asks **three fictional, school-safe sample questions**, prints the answers and response times for teacher review, and reports median latency. It does not collect student accounts or send data to any paid AI API.
+
+**This is NOT a 50-user load test.** Realistic production load testing must be performed only on a properly provisioned, secured inference deployment with permission and a measured stop condition. Review factual correctness and age appropriateness manually: a tiny 0.6B model can still give incorrect or incomplete explanations.
+
+### Next milestones
+
+1. Run local smoke tests and teacher review of the nine-course question set.
+2. Design authenticated inference gateway with server-side student access checks, a bounded queue, timeout and abuse prevention.
+3. Provision dedicated hosting and benchmark 50 learners before inviting them to use AI; monitor upgrade demand for 100+.
+4. Deploy the student-facing integration only after privacy/safeguarding and infrastructure checks are complete.
