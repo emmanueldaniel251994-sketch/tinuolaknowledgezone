@@ -154,7 +154,16 @@ jobs:
       - name: Probe three concurrent school questions using real model
         env:
           TAMBO_INFERENCE_TOKEN: ci-testing-token-very-long-and-not-production-abcdef
+          TAMBO_BENCHMARK_REPORT: /tmp/tambo-benchmark-report.json
         run: python3 local-ai/deploy/probe_concurrency.py
+      - name: Upload synthetic inference benchmark
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tambo-inference-benchmark
+          path: /tmp/tambo-benchmark-report.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Show container logs if a check fails
         if: failure()
         run: docker logs --tail 100 tambo-ci || true
