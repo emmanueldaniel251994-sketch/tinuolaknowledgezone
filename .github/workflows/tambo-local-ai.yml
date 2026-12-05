@@ -64,6 +64,7 @@ jobs:
         run: |
           python local-ai/capacity_plan.py --students 50 --questions 3 --window-minutes 30
           python local-ai/capacity_plan.py --students 100 --questions 3 --window-minutes 30
+          python local-ai/deployment_capacity_gate.py --students 50 --questions 3 --window-minutes 30
 
   quota-postgres:
     name: Quota reservation/refund integration tests
