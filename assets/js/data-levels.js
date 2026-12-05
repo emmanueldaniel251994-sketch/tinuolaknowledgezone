@@ -28,3 +28,29 @@ window.TKZ_DATA_LEVELS.analysis=[{"week":1,"title":"Understanding Data and Data 
   mats[first.id]=lessons.map(l=>({notes:l.lesson.join(" "),example:l.worked.code,practice:l.practical.steps.join(" "),assignment:l.assignment.task,teacher:l.teacherTips.join(" "),quiz:{question:l.checks[0].question,options:l.checks[0].options,answer:l.checks[0].answer,feedback:l.checks[0].explanation}}));
   extended[first.id]=Object.fromEntries(lessons.map(l=>[l.week,l]));
 })();
+/* Publish Data Analysis Level 1 consistently in both the learner course picker and Arena. */
+(() => {
+ const courses=window.TKZ_PORTAL_COURSES;
+ const lessons=window.TKZ_DATA_LEVELS?.analysis;
+ const materials=window.TKZ_MATERIALS;
+ if(!Array.isArray(courses)||!Array.isArray(lessons)||lessons.length!==12||!materials)return;
+ if(!courses.some(c=>c.id==='data-analysis-fundamentals')){
+   const first={
+     id:'data-analysis-fundamentals',name:'Data Analysis Fundamentals · Level 1',symbol:'▦',
+     description:'Learn spreadsheets, data cleaning, statistics, charts and simple dashboards.',
+     capstone:'A fictional school or small business dashboard with a clear report',
+     weeks:lessons.map(l=>({title:l.title,detail:l.objectives[0]}))
+   };
+   const index=courses.findIndex(c=>c.id==='data-science');
+   if(index<0)return;
+   courses.splice(index,0,first);
+ }
+ materials['data-analysis-fundamentals']=lessons.map(l=>({
+   notes:l.lesson.join(' '),example:l.worked.code,practice:l.practical.steps.join(' '),
+   assignment:l.assignment.task,
+   quiz:{question:l.checks[0].question,options:l.checks[0].options,
+     answer:l.checks[0].answer,feedback:l.checks[0].explanation}
+ }));
+ const extended=window.TKZ_EXTENDED_COURSES=window.TKZ_EXTENDED_COURSES||{};
+ extended['data-analysis-fundamentals']=Object.fromEntries(lessons.map(l=>[l.week,l]));
+})();
