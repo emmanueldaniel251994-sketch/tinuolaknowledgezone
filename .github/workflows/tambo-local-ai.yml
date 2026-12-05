@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'local-ai/**'
+      - '.dockerignore'
       - 'supabase/functions/tambo-school-gateway/**'
       - 'supabase/migrations/20261205_tambo_inference_reservations.sql'
       - 'assets/js/learning-catalog.js'
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - 'local-ai/**'
+      - '.dockerignore'
       - 'supabase/functions/tambo-school-gateway/**'
       - 'supabase/migrations/20261205_tambo_inference_reservations.sql'
       - 'assets/js/learning-catalog.js'
@@ -49,6 +51,11 @@ jobs:
         run: |
           node local-ai/sync-curriculum.mjs
           node local-ai/test_curriculum.mjs
+      - name: Validate container startup script
+        run: |
+          bash -n local-ai/deploy/run.sh
+          test -s local-ai/deploy/Dockerfile
+          grep -q 'FROM debian:bookworm-slim' local-ai/deploy/Dockerfile
       - name: Compile Python files
         run: python -m compileall -q local-ai/
       - name: Run local tutor and worker unit tests
