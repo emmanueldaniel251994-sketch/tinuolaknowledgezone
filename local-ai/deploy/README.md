@@ -69,3 +69,17 @@ To go from this deployment checkpoint to live student AI: approve a dedicated ho
 The `.github/workflows/tambo-local-ai.yml` workflow now includes **container-smoke**, which builds the actual Docker image from scratch on an isolated GitHub Actions runner, starts it bound to `127.0.0.1`, checks `/health`, and verifies an unauthenticated `/infer` request is denied. The test uses a disposable token and does **not** publish a Docker registry image, set production keys, create a paid hosting service or change the TKZ student portal. Build success must be checked in GitHub Actions; source code alone does not prove this image works.
 
 The Docker image is currently CPU-only (the build uses `GGML_CUDA=OFF`, and startup uses `--n-gpu-layers 0`). On GPU hosting, we must build and benchmark a GPU-enabled image separately. Do not call this deployment 50-student-capable until actual concurrency, teaching quality and latency tests pass.
+
+## Measured concurrency baseline and launch gate — December 5, 2026
+
+The isolated GitHub Actions real-model test (run #31) processed **three synthetic Week 1 questions** submitted at the same time. Every request returned HTTP 200. Completion times were **17.1, 35.7 and 47.4 seconds**, and the total wall-clock interval was **47.4 seconds**. These are CI-runner measurements, **not performance on your future production host**.
+
+The worker has one active generation and, by default, eight waiting places (maximum nine in flight). At least **41 of 50 simultaneous incoming requests** would be rejected rather than admitted to this one worker. At 3 requests per 47.4 seconds, an illustrative **150 requests in a 30-minute study window** demands 5 requests/minute, compared with approximately 3.80/minute observed in this sample. A rate-only estimate requires at least two comparable workers **even if requests are staggered**, but does not account for tail latencies, overhead, failures, bursty traffic or model quality. This is **not** a recommendation to buy two servers; benchmark actual hardware first.
+
+Run the transparent calculation:
+
+```bash
+python3 local-ai/deployment_capacity_gate.py --students 50 --questions 3 --window-minutes 30
+```
+
+The model-backed deployment is **not ready for a 50-person simultaneous classroom session**. Smaller teacher-supervised/staggered pilots can be considered after TLS, authentic student access, guardian consent, quota setup and teacher safety review are completed. Production capacity must be measured on the actual host before the portal is connected. The CI deployment gate is informational; it does not grant permission to deploy.
