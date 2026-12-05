@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+.venv
+venv
+__pycache__
+*.pyc
+*.gguf
+*.log
+*.env
+.env*
+*.sqlite
+*.db
+local-ai/curriculum.json
