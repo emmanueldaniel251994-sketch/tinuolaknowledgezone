@@ -63,3 +63,9 @@ The HTTPS-ready binding in this container image must not be exposed to the inter
 To go from this deployment checkpoint to live student AI: approve a dedicated hosting tier and budget, build and smoke-test the model container there, restrict TLS ingress, configure matching server secrets, migrate quota in staging first, perform real JWT/guardian/enrollment integration tests, complete instructor quality review and concurrency measurement, and only then switch the production portal.
 
 **Do not copy a service-role key or model worker token into an issue, a commit, a web page or a browser variable.**
+
+## Automated image-build verification
+
+The `.github/workflows/tambo-local-ai.yml` workflow now includes **container-smoke**, which builds the actual Docker image from scratch on an isolated GitHub Actions runner, starts it bound to `127.0.0.1`, checks `/health`, and verifies an unauthenticated `/infer` request is denied. The test uses a disposable token and does **not** publish a Docker registry image, set production keys, create a paid hosting service or change the TKZ student portal. Build success must be checked in GitHub Actions; source code alone does not prove this image works.
+
+The Docker image is currently CPU-only (the build uses `GGML_CUDA=OFF`, and startup uses `--n-gpu-layers 0`). On GPU hosting, we must build and benchmark a GPU-enabled image separately. Do not call this deployment 50-student-capable until actual concurrency, teaching quality and latency tests pass.
