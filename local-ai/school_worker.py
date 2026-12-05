@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from server import answer, LESSONS
 
-HOST="127.0.0.1"
+HOST="0.0.0.0" if os.environ.get("TAMBO_DEPLOYED_HTTPS_INGRESS") == "confirmed" else "127.0.0.1"
 PORT=int(os.environ.get("TAMBO_WORKER_PORT","8766"))
 TOKEN=os.environ.get("TAMBO_INFERENCE_TOKEN","")
 if len(TOKEN)<32:
@@ -90,5 +90,7 @@ class Handler(BaseHTTPRequestHandler):
         print("Worker HTTP:",fmt%args)
 
 if __name__=="__main__":
-    print("School inference worker bound to",HOST,PORT,"(localhost only)")
+    print("School inference worker bound to",HOST,PORT)
+    if HOST != "127.0.0.1":
+        print("WARNING: Public binding requires HTTPS termination and edge access controls.")
     ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()
