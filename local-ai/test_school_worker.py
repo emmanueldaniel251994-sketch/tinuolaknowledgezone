@@ -71,6 +71,19 @@ class WorkerTests(unittest.TestCase):
     def test_validate_question(self):
         bad={**self.valid,"question":"x"}
         self.assertEqual(self.query(bad,self.secret)[0],400)
+    def test_health_reports_worker_online(self):
+        with urllib.request.urlopen(self.url+"/health",timeout=3) as response:
+            self.assertEqual(json.load(response)["status"],"worker-online")
+
+    def test_readiness_requires_model(self):
+        with mock.patch.object(self.worker.urllib.request,"urlopen",side_effect=urllib.error.URLError("unavailable")):
+            try:
+                urllib.request.urlopen(self.url+"/ready",timeout=3)
+                self.fail("Offline model must report 503")
+            except urllib.error.HTTPError as exc:
+                self.assertEqual(exc.code,503)
+                self.assertEqual(json.load(exc)["status"],"model-not-ready")
+
     def test_mock_answer(self):
         status,res=self.query(self.valid,self.secret)
         self.assertEqual(status,200)
