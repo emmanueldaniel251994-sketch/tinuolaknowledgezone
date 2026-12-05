@@ -83,3 +83,23 @@ For illustration, 50 learners × 3 questions/day = **150 daily questions**. If r
 5. Only then connect the public Vercel student portal and Android/iPhone browsers.
 
 **Never use a port-forwarding workaround to publish this laptop pilot.**
+## Automated quality checks (run on the Mac)
+
+After `git pull` and `node local-ai/sync-curriculum.mjs`, run:
+
+```bash
+node local-ai/test_curriculum.mjs
+python3 -m py_compile local-ai/server.py local-ai/test_server.py
+python3 -m unittest discover -s local-ai -p 'test_*.py' -v
+node --check local-ai/app.js
+```
+
+The unit tests do not call the real model and do not need paid API keys. They check HTTP routes, course validation, local origin restrictions, simulated model output and busy handling. They **do not prove** the model's teaching quality, real response time or capacity. Run the actual model and browser manually to verify those.
+
+The pilot page is available at **http://127.0.0.1:8765/** after both local services are running. Access is limited to the teacher's Mac.
+
+## School rollout assumptions
+
+Planning target: **50 enrolled students initially**, expandable beyond **100**. The project must measure **concurrent active questions** separately from total enrolled students. No capacity commitment can be made until the new production inference host and workload queue are tested with representative TKZ context.
+
+For sample planning: 50 × 3 questions daily = 150 requests/day; 100 × 3 = 300 requests/day. Burst traffic, model speed, prompt length and latency matter more than these totals. The measured 24.1 tokens/second was for a brief CLI generation without the full curriculum service.
