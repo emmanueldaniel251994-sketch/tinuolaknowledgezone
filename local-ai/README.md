@@ -36,7 +36,13 @@ python3 local-ai/server.py
 
 If the repository is already cloned, use `cd ~/TKZ-AI/tinuolaknowledgezone && git pull` instead of cloning again.
 
-**Terminal 3 — test a real TKZ lesson**:
+**Open your local Tambo chat in Chrome or Safari:**
+
+**http://127.0.0.1:8765/**
+
+You can now choose any of the nine TKZ learning paths, select the week and ask a question in a mobile-responsive browser interface. It only works on the Mac running the service, and is not a production student login.
+
+**Terminal 3 — optionally test the API:**
 
 ```bash
 curl -s http://127.0.0.1:8765/health
@@ -44,6 +50,8 @@ curl -s -X POST http://127.0.0.1:8765/ask \
   -H 'Content-Type: application/json' \
   -d '{"courseId":"coding-software-development","week":1,"question":"Explain computational thinking to a JSS3 student, with one example and exercise."}'
 ```
+
+When updating the repository, stop the local Python server with Control+C, run `git pull`, re-run `node local-ai/sync-curriculum.mjs`, and restart `python3 local-ai/server.py`. The small model is limited to one request at a time in the pilot. A concurrent question receives HTTP 429 ("busy") instead of overwhelming your Mac. The response also reports whether generation ended because of the output token limit.
 
 The export script takes only student-facing text from nine published courses × 12 weeks. It intentionally excludes `teacher` and `teacherTips` fields. Re-export after curriculum changes.
 
@@ -54,3 +62,24 @@ Both services bind to **127.0.0.1** only. Do not forward ports 8080/8765, publis
 Before connecting students on phones we need authenticated HTTPS backend access, validated Supabase JWTs and school approval/guardian approval/enrolment checks on every request, server-side selection of the authorized course, rate limiting and concurrency queueing, teacher review and safety tests. 8 GB Intel Mac is not a reliable host for 20 concurrent students.
 
 Current production tutor remains unchanged. CPU, power, connectivity and hosting still have costs although inference does not require per-question provider fees.
+
+## Enrollment and capacity plan: pilot 50 learners, growth beyond 100
+
+**50 enrolled students is not the same as 50 concurrent AI generations.** Planning must measure peak usage, average response generation time, prompt and output tokens, and acceptable queue wait time. A short 24-token/s CLI test does not prove throughput with large curriculum prompts.
+
+- **Stage A: Instructor-only local validation.** Check sample questions from every path and week; review answer quality, factual correctness and safeguarding. Use the 2017 8 GB Intel Mac only for this stage.
+- **Stage B: Controlled 5–10 learner pilot.** Prepare a separate, sufficiently provisioned school inference host and secured HTTPS gateway. Enforce server-verified Supabase student identity, profile approvals, parental/guardian permissions and exactly one enrolled course, and do not rely on client-supplied course IDs.
+- **Stage C: Enroll 50 students.** Benchmark expected peak concurrent traffic (not just registrations), provision multiple inference workers if needed, a bounded FIFO job queue with cancellation/timeouts, admission controls, metrics (without sensitive prompts), and overload fallbacks. Classrooms can stagger activities, but should not depend on this as their only capacity strategy.
+- **Stage D: Scale beyond 100 students.** Repeat actual load tests, expand compute or add additional workers, prioritize the most frequently-used curriculum retrieval, and ensure availability, backups, admin monitoring, age-appropriate moderation and teacher review.
+
+For illustration, 50 learners × 3 questions/day = **150 daily questions**. If requests concentrate into a 30-minute study session, that is 5 questions/minute on average; bursts may be much higher. A single dual-core Intel Mac cannot be assumed to sustain this workload. There are **no provider per-question fees** for locally hosted open-weight inference, but electricity, connectivity and server hardware/hosting still have costs.
+
+### Release gates before mobile or internet access
+
+1. Secure a separate capable machine or hosting arrangement for school production and confirm concurrency via load tests.
+2. Implement trusted HTTPS ingress and authenticated token verification, student approval, guardian safeguards and assigned-course validation entirely on the server.
+3. Lock down inference endpoints and ensure private student information is not logged or transmitted to unapproved parties.
+4. Implement a workload queue, daily usage policies, teaching-quality review and monitoring.
+5. Only then connect the public Vercel student portal and Android/iPhone browsers.
+
+**Never use a port-forwarding workaround to publish this laptop pilot.**
