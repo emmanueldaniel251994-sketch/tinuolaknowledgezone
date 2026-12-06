@@ -89,19 +89,21 @@ exception when others then
  if sqlerrm not like 'Tutor access denied%' then raise; end if;
 end $$;
 
--- Four additional reserved requests + one completed request = five charged.
+-- Three additional reservations, one explicit reservation, and one completion = five charged.
 do $$
 declare i integer;
 begin
- for i in 1..4 loop
+ for i in 1..3 loop
   perform public.tkz_tutor_reserve_quota('coding-software-development');
  end loop;
- begin
+end $$;
+select public.tkz_tutor_reserve_quota('coding-software-development') as cap_id \gset
+do $$
+begin
   perform public.tkz_tutor_reserve_quota('coding-software-development');
   raise exception 'Daily limit unexpectedly exceeded';
- exception when others then
+exception when others then
   if sqlerrm not like 'Daily Tambo Study Partner limit%' then raise; end if;
- end;
 end $$;
 reset role;
 do $$
@@ -115,11 +117,7 @@ end $$;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
-select public.tkz_tutor_finish_quota(
-  (select id from tkz_private.tambo_inference_reservations
-   where learner_id='11111111-1111-4111-8111-111111111111'
-     and status='reserved' order by created_at desc limit 1),false
-) as cap_refund \gset
+select public.tkz_tutor_finish_quota(:'cap_id'::uuid,false) as cap_refund \gset
 reset role;
 \if :cap_refund
 \else
