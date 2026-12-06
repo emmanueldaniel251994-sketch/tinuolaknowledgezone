@@ -1,5 +1,7 @@
 -- DRAFT ONLY: do not apply to production until reviewed and tested in a staging DB.
--- Reservation accounting for TKZ school-hosted AI. Existing tutor function remains unchanged.
+-- Reservation accounting for free-first TKZ AI (Groq or self-hosted).
+-- School pilot: fixed server-side cap of 5 daily questions per learner (UTC).
+-- Existing tutor function remains unchanged; it still has its own legacy limit.
 -- Requires gen_random_uuid() (available on supported Supabase PostgreSQL).
 create schema if not exists tkz_private;
 create table if not exists tkz_private.tambo_inference_reservations (
@@ -63,10 +65,10 @@ begin
     values (v_user, v_date, 1)
   on conflict (learner_id, usage_date) do update
      set request_count = public.tkz_tutor_daily_usage.request_count + 1
-   where public.tkz_tutor_daily_usage.request_count < 30
+   where public.tkz_tutor_daily_usage.request_count < 5
   returning request_count into v_count;
   if v_count is null then
-    raise exception 'Daily Tambo Study Partner limit reached (30 questions per day)';
+    raise exception 'Daily Tambo Study Partner limit reached (5 questions per day)';
   end if;
   insert into tkz_private.tambo_inference_reservations
       (learner_id, course_id, usage_date)
