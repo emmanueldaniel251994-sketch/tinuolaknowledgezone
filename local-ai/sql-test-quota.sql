@@ -89,11 +89,11 @@ exception when others then
  if sqlerrm not like 'Tutor access denied%' then raise; end if;
 end $$;
 
--- 29 additional reserved requests + one completed request = 30 charged.
+-- Four additional reserved requests + one completed request = five charged.
 do $$
 declare i integer;
 begin
- for i in 1..29 loop
+ for i in 1..4 loop
   perform public.tkz_tutor_reserve_quota('coding-software-development');
  end loop;
  begin
@@ -106,8 +106,8 @@ end $$;
 reset role;
 do $$
 begin
- if (select request_count from public.tkz_tutor_daily_usage where learner_id='11111111-1111-4111-8111-111111111111') <> 30
- then raise exception 'daily cap was not enforced at 30'; end if;
+ if (select request_count from public.tkz_tutor_daily_usage where learner_id='11111111-1111-4111-8111-111111111111') <> 5
+ then raise exception 'daily cap was not enforced at five'; end if;
 end $$;
 
-\echo PASS: isolated PostgreSQL quota migration, approval, course access, reserve/refund, idempotency and 30/day cap
+\echo PASS: isolated PostgreSQL quota migration, approval, course access, reserve/refund, idempotency and 5/day cap
