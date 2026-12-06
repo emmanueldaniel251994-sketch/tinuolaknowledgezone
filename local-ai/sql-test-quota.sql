@@ -110,4 +110,34 @@ begin
  then raise exception 'daily cap was not enforced at five'; end if;
 end $$;
 
+-- A failed request must regain a seat even at the five-question cap.
+-- Finalize a pending reservation as failed and verify the learner can reserve again.
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+select public.tkz_tutor_finish_quota(
+  (select id from tkz_private.tambo_inference_reservations
+   where learner_id='11111111-1111-4111-8111-111111111111'
+     and status='reserved' order by created_at desc limit 1),false
+) as cap_refund \gset
+reset role;
+\if :cap_refund
+\else
+\echo Expected a pending quota refund to succeed
+\quit 1
+\endif
+do $
+begin
+ if (select request_count from public.tkz_tutor_daily_usage where learner_id='11111111-1111-4111-8111-111111111111') <> 4
+ then raise exception 'refund at daily cap did not restore available attempt'; end if;
+end $;
+set role authenticated;
+select public.tkz_tutor_reserve_quota('coding-software-development') as restored_id \gset
+reset role;
+do $
+begin
+ if (select request_count from public.tkz_tutor_daily_usage where learner_id='11111111-1111-4111-8111-111111111111') <> 5
+ then raise exception 'learner could not reuse a refunded attempt'; end if;
+end $;
+
 \echo PASS: isolated PostgreSQL quota migration, approval, course access, reserve/refund, idempotency and 5/day cap
