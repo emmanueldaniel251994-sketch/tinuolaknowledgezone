@@ -17,13 +17,13 @@ Before any provider call, the gateway verifies the student's JWT, approved learn
 
 Free-tier requests send students' question text to Groq; never include identifiers, passwords or guardian details. The prompt contains the selected course identifier and week but not verified actual weekly course notes. Teacher review is essential.
 
-The adapter uses `max_completion_tokens=450`, a 28-second provider deadline, no question logging, and a concise teaching prompt. Free-tier provider limits can change and apply across the key's usage. The initial recommended pilot is **5–10 approved learners**, one course each, with conservative question caps and an instructor observing. The existing SQL reservation implementation supports up to 30 questions per day, which is **not** an appropriate guaranteed rate for a shared free API; configure an additional, reviewed pilot usage policy before activating.
+The adapter uses `max_completion_tokens=450`, a 28-second provider deadline, no question logging, and a concise teaching prompt. Free-tier provider limits can change and apply across the key's usage. The initial recommended pilot is **5–10 approved learners**, one course each, with conservative question caps and an instructor observing. The **draft**, not-yet-applied reservation migration now sets a strict **5-question-per-learner UTC-day cap** for the free-first pilot, including requests in flight. Failed requests can be refunded by the service-role-only completion RPC. The existing legacy `tambo-study-partner` endpoint and its historical 30/day logic are unchanged. Do not activate this pilot without staging and live-environment security verification, and monitor Groq's aggregate account limits (which can be stricter than the per-student allowance).
 
 ## Activation prerequisites (not done)
 
 1. Obtain a Groq free-plan API key and store it only in the Supabase project's private Edge Function environment. Review the provider's student-data/privacy terms and school's consent policy.
 2. Run a staging clone with the reservation/refund migration and end-to-end authenticated test learners; validate JWT, guardian approval, enrollments, 30/day database cap, retries, provider 429 and cancellation refunds.
-3. Confirm the model returns quality educational explanations for all offered learning paths, and decide a conservative shared free-tier quota (e.g., 3–5 questions per learner per day initially) that is **enforced server-side**, not just documented.
+3. Confirm the model returns accurate and age-appropriate explanations for all offered learning paths. In isolated PostgreSQL CI, verify the fixed five/day server-side quota, sixth-request denial and refund/retry logic. Monitor total free-tier usage and temporarily disable access when aggregate provider limits are approached.
 4. Configure `TAMBO_AI_BACKEND=groq` and the private key only after testing. Keep `TAMBO_STUDENT_AI_ENABLED` unset/false until a final manual release decision.
 5. Roll out to a small approved pilot, monitor provider limits and privacy, then revisit hosting costs and deployment for larger numbers.
 
