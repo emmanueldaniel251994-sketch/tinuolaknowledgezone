@@ -3,6 +3,7 @@
 // No raw provider keys or shared tokens should appear in the browser or GitHub.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 import { studentAIEnabled, trustedInferenceEndpoint, quotaErrorResponse } from "./policy.ts";
+import { GROQ_URL, freePilotEnabled, buildGroqPayload, parseGroqReply, groqErrorStatus } from "./groq.ts";
 
 const ORIGIN = "https://tinuolaknowledge.vercel.app";
 const cors = {
@@ -64,12 +65,27 @@ Deno.serve(async req => {
   if(!studentAIEnabled(Deno.env.get("TAMBO_STUDENT_AI_ENABLED")))
     return reply({error:"School-hosted tutor is not yet activated"},503);
   const assigned=enrollment.course_id;
-  const target=Deno.env.get("TAMBO_INFERENCE_URL");
-  const trustedHost=Deno.env.get("TAMBO_INFERENCE_HOST");
-  const shared=Deno.env.get("TAMBO_INFERENCE_TOKEN");
-  if(!target||!trustedHost||!shared||shared.length<32) return reply({error:"School-hosted tutor is not yet activated"},503);
-  const endpoint=trustedInferenceEndpoint(target,trustedHost);
-  if(!endpoint) return reply({error:"School inference configuration requires review"},503);
+  // Select a provider only through private Edge Function configuration.
+  // Unknown backend values fail closed; no browser/provider selection.
+  const backend=Deno.env.get("TAMBO_AI_BACKEND");
+  const groqPilot=freePilotEnabled(backend);
+  if(backend!=="groq" && backend!=="selfhost")
+    return reply({error:"Tambo AI provider is not configured"},503);
+  let endpoint:URL|null=null;
+  let shared="";
+  let groqKey="";
+  if(groqPilot){
+    groqKey=Deno.env.get("GROQ_API_KEY")||"";
+    if(groqKey.length<20) return reply({error:"The free Tambo pilot is not configured"},503);
+  }else{
+    const target=Deno.env.get("TAMBO_INFERENCE_URL");
+    const trustedHost=Deno.env.get("TAMBO_INFERENCE_HOST");
+    shared=Deno.env.get("TAMBO_INFERENCE_TOKEN")||"";
+    if(!target||!trustedHost||shared.length<32)
+      return reply({error:"School-hosted tutor is not yet activated"},503);
+    endpoint=trustedInferenceEndpoint(target,trustedHost);
+    if(!endpoint) return reply({error:"School inference configuration requires review"},503);
+  }
   // Reserve an attempt. Server-only finalization refunds worker errors/busy.
   // These RPCs must first be installed and security-audited in staging.
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -90,30 +106,46 @@ Deno.serve(async req => {
   let status=503;
   try{
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),55000);
+    // Keep a bounded request; failed calls should be refunded by finalization.
+    const timer=setTimeout(()=>controller.abort(),groqPilot?28000:55000);
     let upstream:Response;
     try{
-      upstream=await fetch(endpoint.toString(),{
-        method:"POST",
-        headers:{"Content-Type":"application/json","Authorization":"Bearer "+shared},
-        body:JSON.stringify({courseId:assigned,week,question}),
-        signal:controller.signal,
-        redirect:"error"
-      });
+      if(groqPilot){
+        upstream=await fetch(GROQ_URL,{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":"Bearer "+groqKey},
+          body:JSON.stringify(buildGroqPayload(assigned,week,question)),
+          signal:controller.signal,
+          redirect:"error"
+        });
+      }else{
+        upstream=await fetch(endpoint!.toString(),{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":"Bearer "+shared},
+          body:JSON.stringify({courseId:assigned,week,question}),
+          signal:controller.signal,
+          redirect:"error"
+        });
+      }
     }finally{clearTimeout(timer);}
     if(upstream.status===429){
-      resultBody={error:"Tambo is handling other lessons. Please try again shortly"};
+      resultBody={error:"Tambo is temporarily busy or at the free AI provider's limit. Please retry later."};
       status=429;
     }else if(!upstream.ok){
-      resultBody={error:"The school AI server is not ready. Please try later"};
+      resultBody={error:"The school AI server is unavailable. Please try later."};
+      status=groqPilot?groqErrorStatus(upstream.status):503;
     }else{
-      const result=await upstream.json();
-      const answer=clean(result.answer,5000);
+      const result:unknown=await upstream.json();
+      const answer=groqPilot ? parseGroqReply(result)
+        : clean((result as {answer?:unknown}).answer,5000);
       if(answer){
         succeeded=true;
         status=200;
-        resultBody={answer,courseId:assigned,week,truncated:result.truncated===true};
-      }else resultBody={error:"No answer was returned by the school AI"};
+        resultBody={answer,courseId:assigned,week,
+          truncated:groqPilot?false:(result as {truncated?:unknown}).truncated===true};
+      }else{
+        resultBody={error:"The AI returned no usable answer."};
+      }
     }
   }catch{
     resultBody={error:"The school AI server could not complete the request"};
