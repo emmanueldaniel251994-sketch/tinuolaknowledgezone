@@ -128,7 +128,9 @@ jobs:
           cache-to: type=gha,mode=max,scope=tambo-inference
       - name: Start local-only container with synthetic secret
         run: |
-          docker run -d --name tambo-ci -p 127.0.0.1:10000:10000 \
+          docker run -d --name tambo-ci --cpus 1 --memory 2g --pids-limit 128 \
+            --security-opt no-new-privileges --cap-drop ALL \
+            -p 127.0.0.1:10000:10000 \
             -e TAMBO_INFERENCE_TOKEN=ci-testing-token-very-long-and-not-production-abcdef \
             tambo-inference:ci
       - name: Verify inference worker is online and cannot be used anonymously
@@ -162,6 +164,11 @@ jobs:
           TAMBO_INFERENCE_TOKEN: ci-testing-token-very-long-and-not-production-abcdef
           TAMBO_BENCHMARK_REPORT: /tmp/tambo-benchmark-report.json
         run: python3 local-ai/deploy/probe_concurrency.py
+      - name: Record container memory sample and configured CPU/RAM caps
+        if: always()
+        run: |
+          docker inspect tambo-ci --format 'CPU quota={{.HostConfig.NanoCpus}} memory limit bytes={{.HostConfig.Memory}}'
+          docker stats --no-stream --format 'Container={{.Name}} CPU={{.CPUPerc}} memory={{.MemUsage}}' tambo-ci || true
       - name: Upload synthetic inference benchmark
         if: always()
         uses: actions/upload-artifact@v4
