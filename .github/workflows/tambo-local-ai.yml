@@ -45,7 +45,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Run student activation, endpoint and quota policy tests
-        run: deno test supabase/functions/tambo-school-gateway/policy_test.ts
+        run: deno test supabase/functions/tambo-school-gateway/policy_test.ts supabase/functions/tambo-school-gateway/groq_test.ts
       - name: Validate JavaScript source
         run: |
           node --check local-ai/sync-curriculum.mjs
