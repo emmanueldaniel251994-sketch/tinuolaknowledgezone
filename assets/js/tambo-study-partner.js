@@ -52,11 +52,10 @@
     if(question.length<2||question.length>900){setStatus('Enter between 2 and 900 characters.');return;}
     busy=true;send.disabled=true;input.disabled=true;
     bubble('user',question);setStatus('Tambo Study Partner is preparing a lesson-focused answer…');
-    const currentHistory=history.slice(-6);
     try {
       const {data,error}=await db.auth.getSession();
       if(error||!data?.session?.access_token)throw new Error('Your student session has expired. Sign in again.');
-      const response=await fetch(conf.url+'/functions/v1/tambo-study-partner',{
+      const response=await fetch(conf.url+'/functions/v1/tambo-school-gateway',{
         method:'POST',
         headers:{
           'content-type':'application/json',
@@ -64,9 +63,8 @@
           'apikey':conf.publishableKey
         },
         body:JSON.stringify({
-          courseId:ctx.courseId,courseName:ctx.courseName,week:ctx.week,
-          lessonTitle:ctx.lessonTitle,lessonContext:ctx.lessonContext||'',
-          question,history:currentHistory
+          courseId:ctx.courseId,week:ctx.week,
+          question
         }),
         signal:AbortSignal.timeout(36000)
       });
