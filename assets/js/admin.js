@@ -21,14 +21,29 @@ state.db=db;
 
 function installInvitePanel(){
  const panel=document.createElement('section');panel.className='account-panel';panel.style.maxWidth='none';
- panel.innerHTML='<h3>Bulk student invitations</h3><p>Paste up to 20 rows from your spreadsheet, with four tab-separated columns: Name, Email, Class, Laptop ownership (Yes/No). Do not include headers. Review shared email addresses before sending.</p><textarea id="invite-rows" rows="7" style="width:100%;box-sizing:border-box" aria-label="Student registration rows"></textarea><div class="account-toolbar"><button type="button" class="account-secondary" id="invite-preview">Preview eligibility</button><button type="button" class="account-primary" id="invite-send" disabled>Send invitations</button></div><p id="invite-status" role="status"></p><div id="invite-results"></div>';
+ panel.innerHTML='<h3>Bulk student invitations</h3><p>Paste up to 20 original Google Form response rows (columns A–K, with or without headers), or four columns: Name, Email, Class, Laptop ownership. Class names are standardised automatically. Review shared email addresses before sending.</p><textarea id="invite-rows" rows="7" style="width:100%;box-sizing:border-box" aria-label="Student registration rows"></textarea><div class="account-toolbar"><button type="button" class="account-secondary" id="invite-preview">Preview eligibility</button><button type="button" class="account-primary" id="invite-send" disabled>Send invitations</button></div><p id="invite-status" role="status"></p><div id="invite-results"></div>';
  $('admin-dashboard').querySelector('.account-summary').after(panel);
  const input=$('invite-rows'),preview=$('invite-preview'),send=$('invite-send'),status=$('invite-status'),results=$('invite-results');
  let reviewed=null,busy=false;
  function clear(){reviewed=null;send.disabled=true;results.replaceChildren();status.textContent='';}
  input.addEventListener('input',clear);
  db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){input.value='';clear();}});
- function parse(){return input.value.trim().split(/\r?\n/).filter(x=>x.trim()).map(line=>{const cols=line.split('\t');if(cols.length!==4)throw Error('Each row must have exactly four tab-separated columns.');return {name:cols[0].trim(),email:cols[1].trim(),className:cols[2].trim(),ownsLaptop:cols[3].trim().toLowerCase()==='yes'};});}
+ function parse(){
+  const records=[];let row=[],field='',quoted=false;
+  const source=input.value.replace(/\r\n/g,'\n');
+  for(let i=0;i<source.length;i++){const c=source[i];if(c==='"'&&(quoted||field==='')){if(quoted&&source[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(!quoted&&(c==='\t'||c==='\n')){row.push(field.trim());field='';if(c==='\n'){if(row.some(Boolean))records.push(row);row=[];}}else field+=c;}
+  if(quoted)throw Error('Unclosed spreadsheet quotation. Copy the cells again.');
+  row.push(field.trim());if(row.some(Boolean))records.push(row);
+  const normalizeClass=s=>s.toUpperCase().replace(/[.\s]/g,'').replace(/^SSS/,'SS');
+  const laptop=s=>/^yes(?:$|[,\s])/i.test(s);
+  return records.filter(cols=>!(/^(timestamp|name|student name|full name)$/i.test(cols[0])&&cols.some(c=>/email/i.test(c)))).map((cols,i)=>{
+   let name,email,className,ownsLaptop;
+   if(cols.length===4){[name,email,className]=cols;ownsLaptop=laptop(cols[3]);}
+   else if(cols.length===10||cols.length===11){const offset=cols.length===11?1:0;name=cols[offset];className=cols[offset+1];email=cols[offset+4];ownsLaptop=laptop(cols[offset+9]);}
+   else throw Error('Row '+(i+1)+' has an unexpected column count. Copy the original 11-column Google Form range or four-column format.');
+   return {name,email,className:normalizeClass(className),ownsLaptop};
+  });
+ }
  async function run(sending){
   if(busy)return;
   let rows;
