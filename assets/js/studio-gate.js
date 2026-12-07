@@ -50,7 +50,7 @@
       if(!course){deny('Course not available','Your enrolled learning path is not in the published curriculum. Please contact TKZ administration.');return;}
       window.TKZ_PORTAL_COURSES=[course];
       // The lesson renderer receives one approved course, never the full catalog.
-      for(const file of ['/assets/js/python-course-full.js','/assets/js/expanded-all-courses.js','/assets/js/studio-cloud.js','/assets/js/data-learning-app.js','/assets/js/tambo-study-partner.js'])await script(file);
+      for(const file of ['/assets/js/python-course-full.js','/assets/js/expanded-all-courses.js','/assets/js/studio-cloud.js','/assets/js/data-learning-app.js','/assets/js/tambo-study-partner.js?v=groq-gateway-6'])await script(file);
       db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.replace('/my-portal.html');});
     }catch(e){deny('Learning Studio unavailable','We could not verify your access or load course materials. Please return to your learner dashboard and try again.');}
   }
