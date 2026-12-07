@@ -18,6 +18,37 @@ if(conf.adminEnabled!==true || !conf.url || !conf.publishableKey || !window.supa
 }
 const db=window.supabase.createClient(conf.url,conf.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 state.db=db;
+
+function installInvitePanel(){
+ const panel=document.createElement('section');panel.className='account-panel';panel.style.maxWidth='none';
+ panel.innerHTML='<h3>Bulk student invitations</h3><p>Paste up to 20 rows from your spreadsheet, with four tab-separated columns: Name, Email, Class, Laptop ownership (Yes/No). Do not include headers. Review shared email addresses before sending.</p><textarea id="invite-rows" rows="7" style="width:100%;box-sizing:border-box" aria-label="Student registration rows"></textarea><div class="account-toolbar"><button type="button" class="account-secondary" id="invite-preview">Preview eligibility</button><button type="button" class="account-primary" id="invite-send" disabled>Send invitations</button></div><p id="invite-status" role="status"></p><div id="invite-results"></div>';
+ $('admin-dashboard').querySelector('.account-summary').after(panel);
+ const input=$('invite-rows'),preview=$('invite-preview'),send=$('invite-send'),status=$('invite-status'),results=$('invite-results');
+ let reviewed=null,busy=false;
+ function clear(){reviewed=null;send.disabled=true;results.replaceChildren();status.textContent='';}
+ input.addEventListener('input',clear);
+ db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){input.value='';clear();}});
+ function parse(){return input.value.trim().split(/\r?\n/).filter(x=>x.trim()).map(line=>{const cols=line.split('\t');if(cols.length!==4)throw Error('Each row must have exactly four tab-separated columns.');return {name:cols[0].trim(),email:cols[1].trim(),className:cols[2].trim(),ownsLaptop:cols[3].trim().toLowerCase()==='yes'};});}
+ async function run(sending){
+  if(busy)return;
+  let rows;
+  try{rows=sending?reviewed:parse();if(!rows||rows.length<1||rows.length>20)throw Error('Enter 1–20 student rows.');}catch(e){status.textContent=e.message;return;}
+  if(sending&&!confirm('Send activation invitations to '+rows.length+' reviewed eligible email addresses? Guardian approval remains separate.'))return;
+  busy=true;preview.disabled=true;send.disabled=true;input.disabled=true;status.textContent=sending?'Sending invitations…':'Checking eligibility…';
+  try{
+   const {data,error}=await db.functions.invoke('tkz-bulk-invite',{body:{students:rows,send:sending}});
+   if(error||!Array.isArray(data?.results))throw Error('Request failed. Sending may be disabled. Check administrator access and function logs before retrying.');
+   results.replaceChildren();
+   for(const row of data.results){const p=document.createElement('p');p.textContent=row.email+' — '+row.status+(row.reason?' · '+row.reason:'');results.appendChild(p);}
+   if(!sending){reviewed=rows.filter((row,i)=>data.results[i]?.status==='eligible');status.textContent=reviewed.length+' eligible rows. Existing accounts are checked during sending.';send.disabled=!reviewed.length;}
+   else{reviewed=null;status.textContent=data.results.filter(r=>r.status==='invited').length+' invitations sent. Review individual results before retrying.';await load();}
+  }catch(e){reviewed=null;status.textContent=e.message;}
+  finally{busy=false;preview.disabled=false;input.disabled=false;}
+ }
+ preview.addEventListener('click',()=>run(false));send.addEventListener('click',()=>run(true));
+}
+installInvitePanel();
+
 async function load(){
  if(state.recovering)return;
  msg('');
