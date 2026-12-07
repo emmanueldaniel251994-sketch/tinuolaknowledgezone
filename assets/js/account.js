@@ -34,6 +34,7 @@
     show('account-setup');
     return;
   }
+  const invitation = new URLSearchParams(location.hash.slice(1)).get('type') === 'invite';
   const api = window.supabase.createClient(conf.url, conf.publishableKey, {
     auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
   });
@@ -201,6 +202,11 @@
   });
   api.auth.getSession().then(async()=>{
     if(recovery)return;
+    if(invitation){
+      const {data,error}=await api.auth.getUser();
+      if(!error && data?.user){recovery=true;show('account-password');message('Welcome to TKZ. Create your personal password to activate your account.');return;}
+      show('account-login');message('Invitation could not be verified. Request a new invitation from TKZ administration.',true);return;
+    }
     await refresh();
   }).catch(()=>{show('account-login');message('Unable to check session. Please refresh.',true);});
 })();
