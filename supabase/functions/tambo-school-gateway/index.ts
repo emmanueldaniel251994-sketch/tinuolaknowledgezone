@@ -111,6 +111,19 @@ Deno.serve(async req => {
     let upstream:Response;
     try{
       if(groqPilot){
+        // Shared provider budget is charged before dispatch and never refunded.
+        const {data:allowed,error:budgetErr}=await admin.rpc("tkz_groq_reserve_shared_budget");
+        if(budgetErr || allowed!==true){
+          // No provider request was made; return the learner's reservation.
+          const {data:released,error:releaseErr}=await admin.rpc("tkz_tutor_finish_quota",{
+            p_reservation_id:reservation,p_success:false
+          });
+          if(releaseErr || released!==true)
+            return reply({error:"Tutor accounting needs attention. Contact your instructor."},503);
+          return budgetErr || allowed!==false
+            ? reply({error:"School AI budget service unavailable"},503)
+            : reply({error:"The school's free AI budget has been reached. Please try again tomorrow."},429);
+        }
         upstream=await fetch(GROQ_URL,{
           method:"POST",
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+groqKey},
