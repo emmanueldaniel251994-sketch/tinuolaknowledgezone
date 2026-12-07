@@ -90,7 +90,7 @@ as $fn$
 declare
   v_usage tkz_private.tambo_inference_reservations%rowtype;
 begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+  if (auth.jwt() ->> 'role') is distinct from 'service_role' then
     raise exception 'Server authorization required';
   end if;
   if p_success is null then
