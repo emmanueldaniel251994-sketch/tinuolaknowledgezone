@@ -11,6 +11,9 @@ export function buildGroqPayload(courseId: string, week: number, question: strin
   return {
     model: GROQ_MODEL,
     temperature: 0.3,
+    // Use low reasoning effort so the fixed completion budget is available for the learner-facing answer.
+    reasoning_effort: "low",
+    include_reasoning: false,
     max_completion_tokens: 450,
     stream: false,
     messages: [
@@ -25,7 +28,7 @@ export function buildGroqPayload(courseId: string, week: number, question: strin
         "Do not request identifying details, guardian contacts, passwords or school records.",
         "Avoid dangerous or age-inappropriate advice; advise consulting a teacher when uncertain.",
         "Do not imply that a human teacher verified this answer.",
-        "Keep replies concise, usually under 180 words.",
+        "Keep replies concise, usually under 120 words; answer the learner's question directly before offering a practice task.",
         "Course ID: "+courseId+"; week: "+week+"/12."
       ].join("\n")},
       {role:"user", content:question},
